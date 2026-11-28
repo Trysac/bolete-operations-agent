@@ -182,6 +182,37 @@ export function resetDemo() {
   state = initial;
   listeners.forEach((l) => l());
 }
+/** Keys and caches Bolete owns all start with this prefix. */
+const OWN_PREFIX = "bolete";
+
+function removeOwnKeys(store: Storage) {
+  const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
+  for (const k of keys) if (k?.startsWith(OWN_PREFIX)) store.removeItem(k);
+}
+
+/**
+ * R37: "Borrar mis datos". Removes every Bolete localStorage and sessionStorage key and cache, and
+ * the in-memory state (files, ledger, decisions, aliases). Nothing of the user stays on the device.
+ */
+export async function deleteMyData() {
+  try {
+    removeOwnKeys(window.localStorage);
+    removeOwnKeys(window.sessionStorage);
+  } catch {
+    /* storage unavailable: nothing to clear */
+  }
+  try {
+    if (typeof caches !== "undefined") {
+      for (const name of await caches.keys())
+        if (name.startsWith(OWN_PREFIX)) await caches.delete(name);
+    }
+  } catch {
+    /* no Cache API: nothing to clear */
+  }
+  state = initial;
+  listeners.forEach((l) => l());
+}
+
 export function getAppState() {
   return state;
 }

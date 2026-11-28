@@ -1,7 +1,8 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { currentUser, navItems } from "@/data/organization";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
-import { resetDemo, useAppState, useLedger } from "@/lib/app-state";
+import { useState } from "react";
+import { deleteMyData, resetDemo, useAppState, useLedger } from "@/lib/app-state";
 import { SourceLabel } from "@/components/SourceLabel";
 import { countPending } from "@/lib/pending";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/_shell")({
 function ShellLayout() {
   const { usingSampleData, decisions } = useAppState();
   const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
   const { items: ledger } = useLedger();
   const pending = countPending(
     ledger.map((l) => l.id),
@@ -58,6 +60,42 @@ function ShellLayout() {
           >
             Reiniciar demo
           </button>
+          {confirming ? (
+            <div role="alertdialog" aria-label="Borrar mis datos" className="flex flex-col gap-2">
+              <p>
+                Borra de este dispositivo tus archivos, revisiones, decisiones y apodos. No se puede
+                deshacer.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await deleteMyData();
+                    setConfirming(false);
+                    navigate({ to: "/onboarding" });
+                  }}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Sí, borrar todo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                  className="underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="self-start underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Borrar mis datos
+            </button>
+          )}
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
