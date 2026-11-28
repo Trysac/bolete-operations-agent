@@ -46,7 +46,7 @@ export async function runDetection(
     rows,
     llm,
     { items: [] },
-    { promptId: "contradiction-v1", promptHash },
+    { promptId: "contradiction-v1", promptHash, timeoutMs: 30_000 },
   );
   if (res.source === "sample") return sample(res.fallbackReason ?? "error");
   return {

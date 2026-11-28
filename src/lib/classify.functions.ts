@@ -3,7 +3,7 @@ import { hashPrompt, type ClassifyRequest, type ClassifyResponse } from "@/engin
 import promptText from "@/engine/contradiction-v1.md?raw";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_MS = 28_000;
 
 function isRequest(x: unknown): x is ClassifyRequest {
   const r = x as ClassifyRequest | null;
@@ -38,7 +38,11 @@ export const classifyPairs = createServerFn({ method: "POST" })
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: promptText }] },
           contents: [{ role: "user", parts: [{ text: JSON.stringify({ pairs: data.pairs }) }] }],
-          generationConfig: { temperature: 0, responseMimeType: "application/json" },
+          generationConfig: {
+            temperature: 0,
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingLevel: "low" },
+          },
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       },
