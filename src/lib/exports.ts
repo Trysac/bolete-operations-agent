@@ -105,8 +105,8 @@ export function buildIcs(items: Contradiction[], now: Date = new Date()): string
   return lines.flatMap(fold).join("\r\n") + "\r\n";
 }
 
-/** Starts a browser download of the given text. */
-export function downloadText(name: string, text: string, mime: string) {
+/** Starts a browser download of the given text or bytes. */
+export function downloadText(name: string, text: BlobPart, mime: string) {
   const url = URL.createObjectURL(new Blob([text], { type: mime }));
   const a = document.createElement("a");
   a.href = url;

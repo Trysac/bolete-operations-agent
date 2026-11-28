@@ -20,6 +20,8 @@ import { checkSheetText, plural } from "@/lib/read-files";
 import type { Contradiction } from "@/data/ledger";
 import { compareRuns, itemKey } from "@/lib/history";
 import { buildIcs, correctedSheetCsv, downloadText } from "@/lib/exports";
+import { buildVault, zipStore } from "@/lib/mycelium-export";
+import { rules } from "@/data/rules";
 import { formatUsd, reviewSpend } from "@/lib/pricing";
 import { runReview } from "@/lib/review";
 import { fetchSheetCsv } from "@/lib/sheets.functions";
@@ -203,6 +205,26 @@ function Radiografia() {
 
 type RunInfo = ReturnType<typeof useLedger>["run"];
 
+/** R43: the review's memory as an ai-brain-starter vault Mycelium can load. */
+function MyceliumExport({ all, live }: { all: Contradiction[]; live: boolean }) {
+  const { decisions } = useAppState();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        downloadText(
+          `bolete-mycelium-${today()}.zip`,
+          zipStore(buildVault({ items: all, rules, decisions, date: today(), live })),
+          "application/zip",
+        )
+      }
+      className="rounded-lg border border-hairline bg-background px-5 py-2.5 text-sm font-medium hover:bg-accent"
+    >
+      Exportar a Mycelium
+    </button>
+  );
+}
+
 /** ADR-003 D4: downloads and the digest in one action bar. */
 function TakeWithYou({
   all,
@@ -268,6 +290,7 @@ function TakeWithYou({
           Descargar informe
         </button>
         <DigestButton items={ledger} live={live} />
+        <MyceliumExport all={all} live={live} />
         <Link
           to="/pedidos"
           className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
