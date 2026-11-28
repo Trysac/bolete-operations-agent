@@ -46,7 +46,7 @@ function Historial() {
   const { reviews } = useAppState();
   const list = newestFirst(reviews);
   return (
-    <section className="mx-auto max-w-5xl px-10 py-14">
+    <section className="mx-auto max-w-5xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <p className="text-sm text-muted-foreground">Historial</p>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
         ¿Cómo cambió lo que está en riesgo?

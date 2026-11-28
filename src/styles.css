@@ -160,13 +160,22 @@
     border-color: var(--color-border);
   }
 
-  :where(button, a, [role="tab"], [role="radio"], input, summary):focus-visible {
+  :where(
+    button,
+    a,
+    [role="tab"],
+    [role="radio"],
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]
+  ):focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
   body {
-    min-width: 1280px;
     font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -174,12 +183,22 @@
 }
 
 @keyframes draw-line {
-  from { stroke-dashoffset: 100; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 @keyframes node-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 @utility animate-draw-line {
   stroke-dasharray: 100;
@@ -191,30 +210,50 @@
   animation: node-in 0.5s ease-out forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-draw-line, .animate-node-in { animation-duration: 0.01ms; animation-delay: 0ms !important; }
+  .animate-draw-line,
+  .animate-node-in {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms !important;
+  }
 }
 
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @utility animate-fade-up {
   opacity: 0;
   animation: fade-up 0.6s ease-out forwards;
 }
 @keyframes fade-out-late {
-  0%, 75% { opacity: 1; }
-  100% { opacity: 0; }
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @utility animate-fade-out-late {
   animation: fade-out-late 1.5s ease-in forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up { animation-duration: 0.01ms; animation-delay: 0ms !important; }
+  .animate-fade-up {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;

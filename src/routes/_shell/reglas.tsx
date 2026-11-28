@@ -11,9 +11,15 @@ export const Route = createFileRoute("/_shell/reglas")({
   head: () => ({
     meta: [
       { title: "Reglas de clientes · Bolete" },
-      { name: "description", content: "Cómo atender a cada cliente, con la cita de quien lo dijo." },
+      {
+        name: "description",
+        content: "Cómo atender a cada cliente, con la cita de quien lo dijo.",
+      },
       { property: "og:title", content: "Reglas de clientes · Bolete" },
-      { property: "og:description", content: "Cómo atender a cada cliente, con la cita de quien lo dijo." },
+      {
+        property: "og:description",
+        content: "Cómo atender a cada cliente, con la cita de quien lo dijo.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -28,9 +34,11 @@ function Reglas() {
   const list = rules.filter((r) => r.client === selected);
 
   return (
-    <section className="mx-auto max-w-4xl px-10 py-14">
+    <section className="mx-auto max-w-4xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <p className="text-sm text-muted-foreground">Reglas de clientes</p>
-      <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">¿Cómo atiendo al cliente X?</h1>
+      <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
+        ¿Cómo atiendo al cliente X?
+      </h1>
       <div className="mt-8 flex gap-2" role="tablist" aria-label="Cliente">
         {clients.map((c) => (
           <button
@@ -40,7 +48,9 @@ function Reglas() {
             aria-selected={c === selected}
             onClick={() => navigate({ to: ".", search: { cliente: c } })}
             className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-              c === selected ? "border-primary bg-primary text-primary-foreground" : "border-hairline hover:bg-accent"
+              c === selected
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-hairline hover:bg-accent"
             }`}
           >
             {c}
@@ -70,7 +80,9 @@ function RuleCard({ rule }: { rule: ClientRule }) {
         <div className="min-w-0">
           <p className="font-heading text-lg font-semibold">{rule.rule}</p>
           <div className="mt-2 flex items-center gap-2 text-xs">
-            <span className="rounded-full bg-accent px-2.5 py-0.5 font-mono text-primary">{rule.boundTo}</span>
+            <span className="rounded-full bg-accent px-2.5 py-0.5 font-mono text-primary">
+              {rule.boundTo}
+            </span>
             <span className="text-muted-foreground">{formatAge(age)}</span>
           </div>
         </div>
@@ -88,7 +100,8 @@ function RuleCard({ rule }: { rule: ClientRule }) {
       </blockquote>
       {rule.contradictedBy && (
         <blockquote className="mt-3 rounded-lg border border-hairline bg-background p-4 font-mono text-xs leading-relaxed">
-          <span className="text-muted-foreground">Chat más reciente · </span>“{rule.contradictedBy.quote}”
+          <span className="text-muted-foreground">Chat más reciente · </span>“
+          {rule.contradictedBy.quote}”
           <footer className="mt-2 text-muted-foreground">
             {rule.contradictedBy.author} · {rule.contradictedBy.timestamp}
           </footer>
@@ -105,7 +118,9 @@ function RuleCard({ rule }: { rule: ClientRule }) {
       )}
       {stale && !sent && open && rule.reconfirmDraft && (
         <div className="mt-4">
-          <p className="text-xs font-medium text-muted-foreground">Esto es exactamente lo que se enviará</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            Esto es exactamente lo que se enviará
+          </p>
           <blockquote className="mt-2 rounded-lg border-l-2 border-primary bg-background px-4 py-3 text-sm leading-relaxed">
             {rule.reconfirmDraft}
           </blockquote>

@@ -26,7 +26,7 @@ function Fuentes() {
     { kind: "Planilla de stock", name: files.stock, summary: files.stockSummary },
   ];
   return (
-    <section className="mx-auto max-w-5xl px-10 py-14">
+    <section className="mx-auto max-w-5xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <div>
         <p className="text-sm text-muted-foreground">Fuentes</p>
       </div>

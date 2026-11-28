@@ -39,7 +39,7 @@ function Inicio() {
   const { decisions } = useAppState();
   const open = ledger.filter((i) => (decisions[`pedido:${i.id}`] ?? "pendiente") === "pendiente");
   return (
-    <div className="mx-auto max-w-6xl px-10 py-14">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <nav aria-label="Ruta" className="text-sm text-muted-foreground">
         Home de Celia <span aria-hidden>›</span> Operaciones
       </nav>

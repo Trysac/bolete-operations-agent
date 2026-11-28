@@ -64,14 +64,14 @@ function Onboarding() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between px-10 py-7">
+      <header className="flex items-center justify-between px-4 sm:px-6 md:px-10 py-7">
         <span className="font-heading text-lg font-semibold tracking-tight">Mycelium AI</span>
         <div className="flex items-center gap-8">
           <Progress step={step} />
           <SourceLabel sample={usingSampleData} />
         </div>
       </header>
-      <main className="flex flex-1 justify-center px-10 py-8">
+      <main className="flex flex-1 justify-center px-4 sm:px-6 md:px-10 py-8">
         <div className="w-full max-w-3xl">
           {step === 0 && <StepQuestions onDone={() => setStep(1)} />}
           {step === 1 && <StepSources onDone={() => setStep(2)} />}
@@ -374,7 +374,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
       <StepTitle n={2} title="Conecta tus fuentes">
         Bolete lee una copia de tus archivos. Nada se modifica en el origen.
       </StepTitle>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DropZone
           label="Chat de WhatsApp exportado (.txt o .zip)"
           accept=".txt,.zip"
@@ -484,7 +484,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
       </div>
       <div className="mt-8 rounded-xl border border-hairline bg-surface p-6">
         <h2 className="font-heading text-base font-semibold">Bolete nunca te pedirá</h2>
-        <ul className="mt-3 grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-sm text-muted-foreground">
           {neverAsks.map((item) => (
             <li key={item} className="flex items-center gap-2">
               <span className="size-1.5 rounded-full bg-primary" aria-hidden />

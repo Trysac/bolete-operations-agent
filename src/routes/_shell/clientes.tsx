@@ -40,7 +40,7 @@ function Clientes() {
   }, [chat, stock, items, more, today, aliases]);
 
   return (
-    <section className="mx-auto max-w-5xl px-10 py-14">
+    <section className="mx-auto max-w-5xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <p className="text-sm text-muted-foreground">Clientes</p>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
         ¿Qué clientes tienen más en riesgo?

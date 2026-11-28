@@ -24,7 +24,7 @@ const columns: (keyof SheetRow)[] = [
 
 export function Citations({ item }: { item: Contradiction }) {
   return (
-    <div className="grid grid-cols-2 gap-4 font-mono text-xs">
+    <div className="grid grid-cols-1 gap-4 font-mono text-xs md:grid-cols-2">
       <div className="rounded-lg border border-hairline bg-background p-4">
         <p className="text-muted-foreground">
           {chatLabel(item.chat)} · {item.chat.author} · {item.chat.timestamp}
