@@ -40,9 +40,10 @@ export function registerServiceWorker() {
     hasSw: "serviceWorker" in navigator,
   });
   if (!ok) return;
-  window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  });
+  const register = () => void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  // The effect runs after hydration, usually after "load" already fired.
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }
 
 /** First .txt or .zip among the shared files (R40). */
