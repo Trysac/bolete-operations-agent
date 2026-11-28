@@ -11,6 +11,7 @@ import { buildReport, fallbackText } from "@/lib/report";
 import { plural } from "@/lib/read-files";
 import type { Contradiction } from "@/data/ledger";
 import { compareRuns } from "@/lib/history";
+import { AskBolete } from "@/components/AskBolete";
 
 export const Route = createFileRoute("/_shell/radiografia")({
   head: () => ({
@@ -112,6 +113,7 @@ function Radiografia() {
       )}
       <SinceLast />
       <OpenPromises />
+      <AskBolete />
       {run && (
         <details className="mt-10 rounded-xl border border-hairline bg-surface px-6 py-4 text-sm">
           <summary className="cursor-pointer font-medium">Cómo lo revisé</summary>
