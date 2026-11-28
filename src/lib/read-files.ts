@@ -1,10 +1,18 @@
 import { parseChatExport, parseSheetCsv } from "@/engine";
 import { listAttachments, mediaFromZip, type MediaFile } from "@/lib/media";
-import { csvFromXlsx, entryText, zipEntries } from "@/lib/xlsx";
+import { csvFromXlsx, entryText, listWorksheets, zipEntries } from "@/lib/xlsx";
 
 /** What the upload step shows once a file is read in the browser. */
 export type FileCheck =
-  | { ok: true; text: string; summary: string; media?: MediaFile[] }
+  | {
+      ok: true;
+      text: string;
+      summary: string;
+      media?: MediaFile[];
+      /** R36: the worksheet read and every worksheet of an .xlsx with more than one. */
+      sheet?: string;
+      sheets?: { name: string; usable: boolean }[];
+    }
   | { ok: false; error: string };
 
 /** "1 producto", "3 productos". */
@@ -91,7 +99,7 @@ export async function readChatFile(file: File): Promise<FileCheck> {
   }
 }
 
-export async function readSheetFile(file: File): Promise<FileCheck> {
+export async function readSheetFile(file: File, sheet?: string): Promise<FileCheck> {
   const lower = file.name.toLowerCase();
   if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
     return {
@@ -103,11 +111,50 @@ export async function readSheetFile(file: File): Promise<FileCheck> {
   if (file.size > SHEET_MAX_BYTES) return { ok: false, error: "El archivo pesa más de 5 MB." };
   if (lower.endsWith(".csv")) return checkSheetText(await file.text());
   try {
-    return checkSheetText(await csvFromXlsx(await file.arrayBuffer()));
+    return await checkXlsx(await file.arrayBuffer(), sheet);
   } catch {
     return {
       ok: false,
       error: "No pude leer este .xlsx. Guárdalo de nuevo en Excel o expórtalo como .csv.",
     };
   }
+}
+
+/**
+ * R36: reads one worksheet of an .xlsx. Without `chosen` it preselects the first worksheet that
+ * has the required columns (else the first). With more than one worksheet, `sheets` lists them so
+ * the user can pick another; picking one calls this again with its name.
+ */
+export async function checkXlsx(buf: ArrayBuffer, chosen?: string): Promise<FileCheck> {
+  const list = await listWorksheets(buf);
+  if (list.length === 0) throw new Error("xlsx_no_sheet");
+  const csvs = await Promise.all(list.map((s) => csvFromXlsx(buf, s.name)));
+  const usable = csvs.map((csv) => {
+    try {
+      return parseSheetCsv(csv).length > 0;
+    } catch {
+      return false;
+    }
+  });
+  const index =
+    chosen !== undefined && list.some((s) => s.name === chosen)
+      ? list.findIndex((s) => s.name === chosen)
+      : Math.max(0, usable.indexOf(true));
+  const check = checkSheetText(csvs[index] ?? "");
+  const name = list[index]!.name;
+  if (!check.ok) {
+    return {
+      ...check,
+      error:
+        list.length > 1
+          ? `La hoja ${name} no tiene las columnas de stock. ${check.error}`
+          : check.error,
+    };
+  }
+  if (list.length === 1) return check;
+  return {
+    ...check,
+    sheet: name,
+    sheets: list.map((s, i) => ({ name: s.name, usable: usable[i]! })),
+  };
 }

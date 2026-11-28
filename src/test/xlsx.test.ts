@@ -1,8 +1,8 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { parseSheetCsv } from "@/engine";
-import { checkSheetText } from "@/lib/read-files";
-import { csvFromXlsx, zipEntries } from "@/lib/xlsx";
+import { checkSheetText, checkXlsx } from "@/lib/read-files";
+import { csvFromXlsx, listWorksheets, zipEntries } from "@/lib/xlsx";
 
 /** Builds a multi-entry zip: the first entry stored, the rest deflated. */
 function zip(files: Record<string, string>): ArrayBuffer {
@@ -95,5 +95,46 @@ describe("csvFromXlsx (T9)", () => {
     const sheet = `<worksheet><sheetData><row r="1"><c t="inlineStr"><is><t>a,b</t></is></c></row></sheetData></worksheet>`;
     expect(await csvFromXlsx(zip({ x: "", "xl/worksheets/sheet1.xml": sheet }))).toBe('"a,b"\n');
     await expect(csvFromXlsx(zip({ x: "", "y.xml": "<x/>" }))).rejects.toThrow("xlsx_no_sheet");
+  });
+});
+
+const NOTES = `<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>nota</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>hola</t></is></c></row></sheetData></worksheet>`;
+const TWO_SHEETS = () =>
+  zip({
+    "[Content_Types].xml": "<Types/>",
+    "xl/workbook.xml": `<workbook xmlns:r="x"><sheets><sheet name="Notas" sheetId="1" r:id="rId1"/><sheet name="Stock" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships><Relationship Id="rId1" Type="ws" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="ws" Target="worksheets/sheet2.xml"/></Relationships>`,
+    "xl/sharedStrings.xml": SST,
+    "xl/worksheets/sheet1.xml": NOTES,
+    "xl/worksheets/sheet2.xml": SHEET,
+  });
+
+describe("worksheet pick (T33, R36)", () => {
+  it("lists the worksheets by name, in workbook order", async () => {
+    expect((await listWorksheets(TWO_SHEETS())).map((s) => s.name)).toEqual(["Notas", "Stock"]);
+  });
+  it("reads the named worksheet", async () => {
+    expect((await csvFromXlsx(TWO_SHEETS(), "Notas")).split("\n")[0]).toBe("nota");
+    expect((await csvFromXlsx(TWO_SHEETS(), "Stock")).split("\n")[0]).toContain("sku");
+  });
+  it("preselects the first worksheet with the required columns", async () => {
+    const r = await checkXlsx(TWO_SHEETS());
+    expect(r).toMatchObject({ ok: true, sheet: "Stock" });
+    if (r.ok) {
+      expect(r.sheets).toEqual([
+        { name: "Notas", usable: false },
+        { name: "Stock", usable: true },
+      ]);
+      expect(r.summary).toBe("2 productos, 1 con pedido de cliente");
+    }
+  });
+  it("reparses when another worksheet is chosen, and fails on an unusable one", async () => {
+    expect((await checkXlsx(TWO_SHEETS(), "Notas")).ok).toBe(false);
+    expect(await checkXlsx(TWO_SHEETS(), "Stock")).toMatchObject({ ok: true, sheet: "Stock" });
+  });
+  it("offers no choice for a single worksheet", async () => {
+    const r = await checkXlsx(XLSX());
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.sheets).toBeUndefined();
   });
 });

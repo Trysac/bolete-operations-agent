@@ -89,33 +89,50 @@ const csvField = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}
 const serialToIso = (n: number) =>
   new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86_400_000).toISOString().slice(0, 10);
 
-/** Path of the first worksheet, from the workbook and its relationships. */
-async function firstSheetPath(entries: Map<string, Entry>): Promise<string | undefined> {
+export type Worksheet = { name: string; path: string };
+
+/** Worksheets in workbook order, with the file each one lives in. */
+async function worksheetsOf(entries: Map<string, Entry>): Promise<Worksheet[]> {
+  const out: Worksheet[] = [];
   const wb = entries.get("xl/workbook.xml");
   const rels = entries.get("xl/_rels/workbook.xml.rels");
   if (wb && rels) {
-    const sheet = /<sheet\b[^>]*>/.exec(await entryText(wb))?.[0];
-    const rid = sheet && attr(sheet, "r:id");
-    if (rid) {
-      for (const m of (await entryText(rels)).matchAll(/<Relationship\b[^>]*>/g)) {
-        if (attr(m[0], "Id") !== rid) continue;
-        const target = attr(m[0], "Target") ?? "";
-        const path = target.startsWith("/") ? target.slice(1) : `xl/${target}`;
-        if (entries.has(path)) return path;
+    const relTags = [...(await entryText(rels)).matchAll(/<Relationship\b[^>]*>/g)].map(
+      (m) => m[0],
+    );
+    for (const m of (await entryText(wb)).matchAll(/<sheet\b[^>]*>/g)) {
+      const rid = attr(m[0], "r:id");
+      const rel = relTags.find((t) => attr(t, "Id") === rid);
+      const target = rel ? (attr(rel, "Target") ?? "") : "";
+      const path = target.startsWith("/") ? target.slice(1) : `xl/${target}`;
+      if (rel && entries.has(path)) {
+        out.push({ name: unescapeXml(attr(m[0], "name") ?? `Hoja ${out.length + 1}`), path });
       }
     }
   }
-  return [...entries.keys()].filter((k) => /^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0];
+  if (out.length > 0) return out;
+  // No usable workbook part: fall back to the worksheet files themselves.
+  return [...entries.keys()]
+    .filter((k) => /^xl\/worksheets\/[^/]+\.xml$/.test(k))
+    .sort()
+    .map((path, i) => ({ name: `Hoja ${i + 1}`, path }));
+}
+
+/** R36: the worksheets of an .xlsx, in order. Empty when the file has none. */
+export async function listWorksheets(buf: ArrayBuffer): Promise<Worksheet[]> {
+  return worksheetsOf(zipEntries(buf));
 }
 
 /**
- * First worksheet of an .xlsx as CSV text. Empty spreadsheet rows stay as empty lines so
- * parseSheetCsv keeps the real row number. Date serials in a "fecha" column become ISO dates.
- * Throws "xlsx_no_sheet" when the workbook has no worksheet.
+ * One worksheet of an .xlsx as CSV text: the one named `sheetName`, else the first. Empty
+ * spreadsheet rows stay as empty lines so parseSheetCsv keeps the real row number. Date serials in
+ * a "fecha" column become ISO dates. Throws "xlsx_no_sheet" when there is no such worksheet.
  */
-export async function csvFromXlsx(buf: ArrayBuffer): Promise<string> {
+export async function csvFromXlsx(buf: ArrayBuffer, sheetName?: string): Promise<string> {
   const entries = zipEntries(buf);
-  const path = await firstSheetPath(entries);
+  const sheets = await worksheetsOf(entries);
+  const chosen = sheetName === undefined ? sheets[0] : sheets.find((s) => s.name === sheetName);
+  const path = chosen?.path;
   const sheetEntry = path ? entries.get(path) : undefined;
   if (!sheetEntry) throw new Error("xlsx_no_sheet");
   const shared: string[] = [];

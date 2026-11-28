@@ -302,6 +302,10 @@ type Slot = {
   media?: MediaFile[];
   /** R25: the Google Sheets link this sheet was read from. */
   link?: string;
+  /** R36: the file and worksheets of an .xlsx with more than one, to read another worksheet. */
+  file?: File;
+  sheet?: string;
+  sheets?: { name: string; usable: boolean }[];
 };
 
 function StepSources({ onDone }: { onDone: () => void }) {
@@ -344,11 +348,26 @@ function StepSources({ onDone }: { onDone: () => void }) {
             summary: check.summary,
             text: check.text,
             ...(check.media ? { media: check.media } : {}),
+            ...(check.sheets ? { file, sheet: check.sheet, sheets: check.sheets } : {}),
           }
         : { name: "", error: check.error },
     );
   };
   const media = chat.media ?? [];
+  /** R36: read another worksheet of the same .xlsx. */
+  const pickSheet = async (name: string) => {
+    const file = stock.file;
+    if (!file) return;
+    const check = await readSheetFile(file, name);
+    setStock((s) =>
+      check.ok
+        ? { ...s, error: "", summary: check.summary, text: check.text, sheet: check.sheet ?? name }
+        : (() => {
+            const { text: _t, summary: _m, ...rest } = s;
+            return { ...rest, error: check.error, sheet: name };
+          })(),
+    );
+  };
 
   return (
     <section>
@@ -367,6 +386,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
           accept=".csv,.xlsx"
           slot={stock}
           onFile={(f) => void pick("stock", f)}
+          onSheet={(n) => void pickSheet(n)}
         />
       </div>
       {chat.text && (
@@ -583,11 +603,13 @@ function DropZone({
   accept,
   slot,
   onFile,
+  onSheet,
 }: {
   label: string;
   accept: string;
   slot: Slot;
   onFile: (f: File) => void;
+  onSheet?: (name: string) => void;
 }) {
   const [over, setOver] = useState(false);
   const onDrop = (e: DragEvent) => {
@@ -641,6 +663,26 @@ function DropZone({
           aria-label={label}
         />
       </label>
+      {slot.sheets && onSheet && (
+        <div className="mt-2 text-sm">
+          <label htmlFor="sheet-pick" className="text-muted-foreground">
+            Hoja del Excel:{" "}
+          </label>
+          <select
+            id="sheet-pick"
+            value={slot.sheet}
+            onChange={(e) => onSheet(e.target.value)}
+            className="rounded-lg border border-hairline bg-surface px-2 py-1"
+          >
+            {slot.sheets.map((s) => (
+              <option key={s.name} value={s.name}>
+                {s.name}
+                {s.usable ? "" : " (sin columnas de stock)"}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {slot.error && (
         <p role="alert" className="mt-2 text-sm text-destructive">
           {slot.error}
