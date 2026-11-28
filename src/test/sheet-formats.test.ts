@@ -62,6 +62,13 @@ describe("sheet headers (R45)", () => {
     expect(r.stock).toBe(40);
     expect(r.ordered).toBe(12);
   });
+
+  it("skips look-alike columns: client code, minimum quantity, delivered", () => {
+    const r = one(
+      "Cód. cliente,Cod. producto,Producto,Stock,Cant. mínima,Cant. pedida,Entregado,Entrega\nC9,A1,Aceite,40,2,12,0,30/11/2026",
+    );
+    expect(r).toMatchObject({ sku: "A1", ordered: 12, promisedDate: "30/11/2026" });
+  });
 });
 
 describe("chat system lines (R45)", () => {
