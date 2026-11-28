@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { setDecision, useAppState } from "@/lib/app-state";
 import { toast } from "sonner";
 import { clients, rules, type ClientRule } from "@/data/rules";
 import { ageInDays, formatAge, needsReconfirmation } from "@/lib/rule-status";
@@ -57,7 +58,9 @@ function Reglas() {
 
 function RuleCard({ rule }: { rule: ClientRule }) {
   const [open, setOpen] = useState(false);
-  const [sent, setSent] = useState(false);
+  const { decisions } = useAppState();
+  const sent = decisions[`regla:${rule.id}`] === "aprobado";
+  const setSent = (v: boolean) => setDecision(`regla:${rule.id}`, v ? "aprobado" : "pendiente");
   const stale = needsReconfirmation(rule);
   const age = ageInDays(rule.saidOn);
 

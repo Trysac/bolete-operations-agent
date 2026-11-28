@@ -31,8 +31,9 @@ use the editor.
 
 - App pages live under the pathless `_shell` layout (sidebar, top bar, principles footer); `/` redirects to `/onboarding`. Why: onboarding is shown first without app chrome.
 - Mock data lives in `src/data/`. Why: no backend yet.
-- Cross-screen prototype state (e.g. sample-data choice) lives in `src/lib/app-state.ts` (in-memory store via useSyncExternalStore). Why: no backend; resets on reload.
+- Cross-screen prototype state (sample-data choice, onboarding flag, decisions keyed `pedido:`/`regla:`/`inicio:`) lives in `src/lib/app-state.ts`, persisted to localStorage; "Reiniciar demo" clears it. Why: no backend; demo survives reloads.
 - Contradiction data and its tier/confidence labels live in `src/data/ledger.ts`; shared citation UI in `src/components/ledger/`. Why: /radiografia and /pedidos render the same items.
 - The fast-approval warning rule is `src/lib/approval-pace.ts`, tested in `src/test/approval-pace.test.ts`. Why: keeps the rule pure and testable.
 - Rule staleness (>60 days or contradicted) lives in `src/lib/rule-status.ts` with a fixed prototype "today" (REFERENCE_DATE), tested in `src/test/rule-status.test.ts`. Why: mock dates must give stable ages.
-- `/` redirects to `/inicio` once onboarding is completed (in-memory flag), else `/onboarding`. Why: Inicio is the post-onboarding landing.
+- `/` redirects to `/inicio` once onboarding is completed (persisted flag; index route is ssr:false to read it), else `/onboarding`. Why: Inicio is the post-onboarding landing.
+- The data source label lives in the `_shell` top bar and onboarding header, not per page. Why: guarantees it on every screen.

@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ledger } from "@/data/ledger";
-import { Citations, MissingTags, SourceLabel } from "@/components/ledger/Citations";
-import { useAppState } from "@/lib/app-state";
+import { Citations, MissingTags } from "@/components/ledger/Citations";
+import { useEffect, useState } from "react";
+import { markJustOnboarded, useAppState } from "@/lib/app-state";
+import { SourceMap } from "@/components/SourceMap";
 
 export const Route = createFileRoute("/_shell/radiografia")({
   head: () => ({
@@ -18,12 +20,33 @@ export const Route = createFileRoute("/_shell/radiografia")({
 });
 
 function Radiografia() {
-  const { usingSampleData } = useAppState();
+  const { justOnboarded } = useAppState();
+  const [forming, setForming] = useState(justOnboarded);
+  if (justOnboarded && !forming) setForming(true);
+
+  useEffect(() => {
+    if (!forming) return;
+    markJustOnboarded(false);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = window.setTimeout(() => setForming(false), reduced ? 0 : 1500);
+    return () => window.clearTimeout(t);
+  }, [forming]);
+
+  if (forming) {
+    return (
+      <section className="mx-auto max-w-5xl px-10 py-14" aria-live="polite">
+        <p className="text-sm text-muted-foreground">Conectando tus fuentes</p>
+        <div className="mt-6 animate-fade-out-late">
+          <SourceMap fast />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-5xl px-10 py-14">
-      <div className="flex items-center justify-between">
+      <div>
         <p className="text-sm text-muted-foreground">Radiografía del día uno</p>
-        <SourceLabel sample={usingSampleData} />
       </div>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
         Antes de que preguntes, encontré 3 contradicciones en tus datos

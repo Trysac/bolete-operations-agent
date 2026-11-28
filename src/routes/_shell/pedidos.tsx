@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { confidenceOptions, ledger, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
-import { Citations, MissingTags, SourceLabel } from "@/components/ledger/Citations";
-import { useAppState } from "@/lib/app-state";
+import { Citations, MissingTags } from "@/components/ledger/Citations";
+import { setDecision, useAppState, type DecisionStatus } from "@/lib/app-state";
 import { isApprovingTooFast } from "@/lib/approval-pace";
 import {
   AlertDialog,
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_shell/pedidos")({
   component: Pedidos,
 });
 
-type Status = "pendiente" | "aprobado" | "descartado";
+type Status = DecisionStatus;
 
 const tierStyles: Record<Tier, string> = {
   gris: "border-hairline bg-muted text-muted-foreground",
@@ -42,17 +42,18 @@ const statusLabels: Record<Status, string> = {
   pendiente: "Pendiente",
   aprobado: "Aprobado",
   descartado: "Descartado",
+  asignado: "Asignado",
+  pospuesto: "Pospuesto",
 };
 
 function Pedidos() {
-  const { usingSampleData } = useAppState();
-  const [status, setStatus] = useState<Record<string, Status>>({});
+  const { decisions } = useAppState();
   const [open, setOpen] = useState<string | null>(null);
   const [confirmItem, setConfirmItem] = useState<Contradiction | null>(null);
   const [approvals, setApprovals] = useState<number[]>([]);
   const tooFast = isApprovingTooFast(approvals);
 
-  const setItem = (id: string, s: Status) => setStatus((prev) => ({ ...prev, [id]: s }));
+  const setItem = (id: string, s: Status) => setDecision(`pedido:${id}`, s);
 
   const approve = (item: Contradiction) => {
     setItem(item.id, "aprobado");
@@ -67,9 +68,8 @@ function Pedidos() {
 
   return (
     <section className="mx-auto max-w-5xl px-10 py-14">
-      <div className="flex items-center justify-between">
+      <div>
         <p className="text-sm text-muted-foreground">Pedidos en riesgo</p>
-        <SourceLabel sample={usingSampleData} />
       </div>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
         ¿Qué pedidos de hoy están en riesgo y por qué?
@@ -83,7 +83,7 @@ function Pedidos() {
 
       <ul className="mt-10 flex flex-col gap-6">
         {ledger.map((item) => {
-          const s = status[item.id] ?? "pendiente";
+          const s = decisions[`pedido:${item.id}`] ?? "pendiente";
           const expanded = open === item.id;
           return (
             <li key={item.id} className="rounded-xl border border-hairline bg-surface" aria-label={item.summary}>

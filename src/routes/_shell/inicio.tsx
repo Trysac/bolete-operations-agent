@@ -43,7 +43,7 @@ function Inicio() {
         <div className="flex flex-col gap-6">
           <Group title="Contradicciones de hoy">
             {ledger.map((item) => (
-              <ActionRow key={item.id} label={item.summary}>
+              <ActionRow key={item.id} id={item.id} label={item.summary}>
                 <Link to="/pedidos" className="hover:underline">
                   {item.summary}
                 </Link>
@@ -55,14 +55,14 @@ function Inicio() {
           </Group>
           <Group title="Proveedores atrasados">
             {lateSuppliers.map((s) => (
-              <ActionRow key={s.id} label={s.text}>
+              <ActionRow key={s.id} id={s.id} label={s.text}>
                 {s.text}
               </ActionRow>
             ))}
           </Group>
           <Group title="Reglas por reconfirmar">
             {flagged.map((r) => (
-              <ActionRow key={r.id} label={`${r.client}: ${r.rule}`}>
+              <ActionRow key={r.id} id={r.id} label={`${r.client}: ${r.rule}`}>
                 <Link to="/reglas" search={{ cliente: r.client }} className="hover:underline">
                   {r.client}: {r.rule}
                 </Link>
@@ -74,7 +74,7 @@ function Inicio() {
           <h2 className="font-heading text-base font-semibold">Decisiones que solo tú puedes tomar</h2>
           <ul className="mt-4 flex flex-col gap-2">
             {ownerDecisions.map((d) => (
-              <ActionRow key={d.id} label={d.text} stacked>
+              <ActionRow key={d.id} id={d.id} label={d.text} stacked>
                 {d.text}
               </ActionRow>
             ))}

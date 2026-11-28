@@ -1,14 +1,19 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { currentUser, navItems } from "@/data/organization";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
-import { useAppState } from "@/lib/app-state";
+import { resetDemo, useAppState } from "@/lib/app-state";
+import { SourceLabel } from "@/components/SourceLabel";
+import { ledger } from "@/data/ledger";
+import { countPending } from "@/lib/pending";
 
 export const Route = createFileRoute("/_shell")({
   component: ShellLayout,
 });
 
 function ShellLayout() {
-  const { usingSampleData } = useAppState();
+  const { usingSampleData, decisions } = useAppState();
+  const navigate = useNavigate();
+  const pending = countPending(ledger.map((l) => l.id), decisions, "pedido:");
   return (
     <div className="flex min-h-screen w-full">
       <aside className="flex w-64 shrink-0 flex-col border-r border-hairline bg-surface px-5 py-7">
@@ -23,17 +28,37 @@ function ShellLayout() {
               className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               activeProps={{ className: "bg-accent font-medium !text-foreground" }}
             >
-              {item.title}
+              <span className="flex items-center justify-between gap-2">
+                {item.title}
+                {item.to === "/pedidos" && pending > 0 && (
+                  <span
+                    className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] text-primary-foreground"
+                    aria-label={`${pending} pendientes`}
+                  >
+                    {pending}
+                  </span>
+                )}
+              </span>
             </Link>
           ))}
         </nav>
-        <p className="mt-auto px-3 text-xs text-muted-foreground">Bolete · agente de operaciones</p>
+        <div className="mt-auto flex flex-col gap-2 px-3 text-xs text-muted-foreground">
+          <p>Bolete · agente de operaciones</p>
+          <button
+            type="button"
+            onClick={() => {
+              resetDemo();
+              navigate({ to: "/onboarding" });
+            }}
+            className="self-start underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Reiniciar demo
+          </button>
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center justify-end gap-4 border-b border-hairline px-10">
-          {usingSampleData && (
-            <span className="rounded-full border border-hairline bg-surface px-3 py-1 text-xs text-primary">Datos de ejemplo</span>
-          )}
+          <SourceLabel sample={usingSampleData} />
           <span className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{currentUser.name}</span> · {currentUser.role} · {currentUser.company}
           </span>

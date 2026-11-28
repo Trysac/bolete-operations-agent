@@ -10,7 +10,8 @@ import {
   sampleFiles,
 } from "@/data/onboarding";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
-import { completeOnboarding, setLoadedFiles, setUsingSampleData } from "@/lib/app-state";
+import { completeOnboarding, markJustOnboarded, setLoadedFiles, setUsingSampleData, useAppState } from "@/lib/app-state";
+import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
 
 export const Route = createFileRoute("/onboarding")({
@@ -34,12 +35,16 @@ const secondaryBtn =
 
 function Onboarding() {
   const [step, setStep] = useState(0);
+  const { usingSampleData } = useAppState();
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between px-10 py-7">
         <span className="font-heading text-lg font-semibold tracking-tight">Mycelium AI</span>
-        <Progress step={step} />
+        <div className="flex items-center gap-8">
+          <Progress step={step} />
+          <SourceLabel sample={usingSampleData} />
+        </div>
       </header>
       <main className="flex flex-1 justify-center px-10 py-8">
         <div className="w-full max-w-3xl">
@@ -371,7 +376,7 @@ function StepSummary() {
         <p className="mt-2 text-muted-foreground">
           Preparé una primera lectura de tu operación. Cada hallazgo cita su fuente.
         </p>
-        <Link to="/radiografia" className={`${primaryBtn} mt-8 inline-block`}>
+        <Link to="/radiografia" onClick={() => markJustOnboarded(true)} className={`${primaryBtn} mt-8 inline-block`}>
           Ver mi radiografía del día uno
         </Link>
       </div>

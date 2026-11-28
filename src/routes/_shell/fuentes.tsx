@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SourceMap } from "@/components/SourceMap";
-import { SourceLabel } from "@/components/ledger/Citations";
 import { useAppState } from "@/lib/app-state";
 
 export const Route = createFileRoute("/_shell/fuentes")({
@@ -18,16 +17,15 @@ export const Route = createFileRoute("/_shell/fuentes")({
 });
 
 function Fuentes() {
-  const { usingSampleData, files } = useAppState();
+  const { files } = useAppState();
   const rows = [
     { kind: "Chat de WhatsApp", name: files.chat },
     { kind: "Planilla de stock", name: files.stock },
   ];
   return (
     <section className="mx-auto max-w-5xl px-10 py-14">
-      <div className="flex items-center justify-between">
+      <div>
         <p className="text-sm text-muted-foreground">Fuentes</p>
-        <SourceLabel sample={usingSampleData} />
       </div>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">Lo que Bolete lee</h1>
       <div className="mt-10">
