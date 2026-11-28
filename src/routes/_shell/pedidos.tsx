@@ -1,16 +1,206 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyPage } from "@/components/EmptyPage";
+import { useState } from "react";
+import { toast } from "sonner";
+import { confidenceOptions, ledger, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
+import { Citations, MissingTags, SourceLabel } from "@/components/ledger/Citations";
+import { useAppState } from "@/lib/app-state";
+import { isApprovingTooFast } from "@/lib/approval-pace";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_shell/pedidos")({
   head: () => ({
     meta: [
       { title: "Pedidos en riesgo · Bolete" },
-      { name: "description", content: "Pedidos con señales de retraso o contradicción, cada uno con su fuente." },
+      { name: "description", content: "Qué pedidos de hoy están en riesgo y por qué, con sus fuentes." },
       { property: "og:title", content: "Pedidos en riesgo · Bolete" },
-      { property: "og:description", content: "Pedidos con señales de retraso o contradicción, cada uno con su fuente." },
+      { property: "og:description", content: "Qué pedidos de hoy están en riesgo y por qué, con sus fuentes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <EmptyPage title="Pedidos en riesgo" description="Pedidos con señales de retraso o contradicción, cada uno con su fuente." />,
+  component: Pedidos,
 });
+
+type Status = "pendiente" | "aprobado" | "descartado";
+
+const tierStyles: Record<Tier, string> = {
+  gris: "border-hairline bg-muted text-muted-foreground",
+  azul: "border-primary/40 bg-accent text-primary",
+  rojo: "border-destructive/40 bg-destructive/10 text-destructive",
+};
+
+const statusLabels: Record<Status, string> = {
+  pendiente: "Pendiente",
+  aprobado: "Aprobado",
+  descartado: "Descartado",
+};
+
+function Pedidos() {
+  const { usingSampleData } = useAppState();
+  const [status, setStatus] = useState<Record<string, Status>>({});
+  const [open, setOpen] = useState<string | null>(null);
+  const [confirmItem, setConfirmItem] = useState<Contradiction | null>(null);
+  const [approvals, setApprovals] = useState<number[]>([]);
+  const tooFast = isApprovingTooFast(approvals);
+
+  const setItem = (id: string, s: Status) => setStatus((prev) => ({ ...prev, [id]: s }));
+
+  const approve = (item: Contradiction) => {
+    setItem(item.id, "aprobado");
+    setApprovals((a) => [...a, Date.now()]);
+    setOpen(null);
+    if (item.tier === "azul") {
+      toast("Borrador aprobado. Lo copias y lo envías tú.", {
+        action: { label: "Deshacer", onClick: () => setItem(item.id, "pendiente") },
+      });
+    }
+  };
+
+  return (
+    <section className="mx-auto max-w-5xl px-10 py-14">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">Pedidos en riesgo</p>
+        <SourceLabel sample={usingSampleData} />
+      </div>
+      <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
+        ¿Qué pedidos de hoy están en riesgo y por qué?
+      </h1>
+
+      {tooFast && (
+        <p role="status" className="mt-6 rounded-xl border border-hairline bg-surface px-5 py-3 text-sm">
+          Estás aprobando muy rápido. Revisa cada borrador.
+        </p>
+      )}
+
+      <ul className="mt-10 flex flex-col gap-6">
+        {ledger.map((item) => {
+          const s = status[item.id] ?? "pendiente";
+          const expanded = open === item.id;
+          return (
+            <li key={item.id} className="rounded-xl border border-hairline bg-surface" aria-label={item.summary}>
+              <div className="p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <span className={`rounded-full border px-3 py-1 text-xs font-medium ${tierStyles[item.tier]}`}>
+                    {tierLabels[item.tier]}
+                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {item.id} · {statusLabels[s]}
+                  </span>
+                </div>
+                <p className="mt-4 text-base font-medium leading-relaxed">{item.summary}</p>
+                <div className="mt-5">
+                  <Citations item={item} />
+                </div>
+                {item.missing.length > 0 && (
+                  <div className="mt-4">
+                    <MissingTags missing={item.missing} />
+                  </div>
+                )}
+                {s === "pendiente" && (
+                  <button
+                    type="button"
+                    onClick={() => setOpen(expanded ? null : item.id)}
+                    aria-expanded={expanded}
+                    className="mt-5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {expanded ? "Ocultar borrador" : "Ver borrador"}
+                  </button>
+                )}
+                {s === "pendiente" && expanded && (
+                  <div className="mt-4">
+                    <p className="text-xs font-medium text-muted-foreground">Esto es exactamente lo que se enviará</p>
+                    <blockquote className="mt-2 rounded-lg border-l-2 border-primary bg-background px-4 py-3 text-sm leading-relaxed">
+                      {item.draft}
+                    </blockquote>
+                    <div className="mt-4 flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => (item.tier === "rojo" ? setConfirmItem(item) : approve(item))}
+                        className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        Aprobar borrador
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItem(item.id, "descartado");
+                          setOpen(null);
+                        }}
+                        className="rounded-lg border border-hairline bg-background px-4 py-2 text-sm font-medium hover:bg-accent"
+                      >
+                        Descartar
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {s !== "pendiente" && (
+                  <div className="mt-5 flex items-center gap-3 text-sm">
+                    <span className="text-muted-foreground">
+                      {s === "aprobado" ? "Borrador aprobado." : "Borrador descartado."}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setItem(item.id, "pendiente")}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Volver a pendiente
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-4 border-t border-hairline px-6 py-3 text-xs">
+                <span className="text-muted-foreground">Confianza</span>
+                <div className="flex gap-1" role="radiogroup" aria-label="Confianza">
+                  {confidenceOptions.map((o) => {
+                    const on = o.value === item.confidence;
+                    return (
+                      <span
+                        key={o.value}
+                        role="radio"
+                        aria-checked={on}
+                        className={`rounded-full px-3 py-1 ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                      >
+                        {o.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <AlertDialog open={confirmItem !== null} onOpenChange={(o) => !o && setConfirmItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar aprobación</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción cambia dinero o rutas. También debe aprobar: Finanzas (nota de crédito).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (confirmItem) approve(confirmItem);
+                setConfirmItem(null);
+              }}
+            >
+              Aprobar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}

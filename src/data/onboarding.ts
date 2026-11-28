@@ -15,10 +15,7 @@ export const mykoAgentMessage =
 
 export const agents = [
   { name: "Bolete", active: true },
-  { name: "Morel", active: false },
-  { name: "Enoki", active: false },
-  { name: "Reishi", active: false },
-  { name: "Shiitake", active: false },
+  { name: "Otros agentes de Mycelium", active: false },
 ];
 
 export const sampleFiles = { chat: "andina-chat.txt", stock: "andina-stock.csv" };

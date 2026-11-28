@@ -86,7 +86,7 @@
   --surface: oklch(0.961 0.01 80);
   --canvas: oklch(0.13 0.006 90);
   --hairline: oklch(0.746 0.042 128 / 40%);
-  --signal: oklch(0.86 0.12 180);
+  --signal: oklch(0.856 0.13 181);
   --card: oklch(0.961 0.01 80);
   --card-foreground: oklch(0.185 0.008 95);
   --popover: oklch(0.982 0.005 75);
@@ -186,4 +186,16 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-draw-line, .animate-node-in { animation-duration: 0.01ms; animation-delay: 0ms !important; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-fade-up {
+  opacity: 0;
+  animation: fade-up 0.6s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up { animation-duration: 0.01ms; animation-delay: 0ms !important; }
 }

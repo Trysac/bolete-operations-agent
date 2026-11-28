@@ -1,0 +1,70 @@
+import type { Contradiction, SheetRow } from "@/data/ledger";
+
+function Highlight({ text, value }: { text: string; value: string }) {
+  const i = text.indexOf(value);
+  if (i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="rounded-sm bg-signal px-0.5 text-foreground">{value}</mark>
+      {text.slice(i + value.length)}
+    </>
+  );
+}
+
+const columns: (keyof SheetRow)[] = ["sku", "producto", "stock", "cliente", "pedido", "fecha_entrega"];
+
+export function Citations({ item }: { item: Contradiction }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 font-mono text-xs">
+      <div className="rounded-lg border border-hairline bg-background p-4">
+        <p className="text-muted-foreground">
+          Chat · línea {item.chat.line} · {item.chat.author} · {item.chat.timestamp}
+        </p>
+        <p className="mt-3 leading-relaxed">
+          “<Highlight text={item.chat.quote} value={item.conflict.chat} />”
+        </p>
+      </div>
+      <div className="rounded-lg border border-hairline bg-background p-4">
+        <p className="text-muted-foreground">Planilla · fila {item.sheet.row}</p>
+        <table className="mt-3 w-full border-collapse text-left">
+          <tbody>
+            {columns.map((c) => (
+              <tr key={c} className="border-b border-hairline last:border-0">
+                <th className="py-1 pr-3 font-normal text-muted-foreground">{c}</th>
+                <td className="py-1">
+                  {c === item.conflict.sheetField ? (
+                    <mark className="rounded-sm bg-signal px-0.5 text-foreground">{String(item.sheet[c])}</mark>
+                  ) : (
+                    String(item.sheet[c])
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function MissingTags({ missing }: { missing: string[] }) {
+  if (missing.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {missing.map((m) => (
+        <span key={m} className="rounded-md border border-hairline bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
+          [FALTA: {m}]
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function SourceLabel({ sample }: { sample: boolean }) {
+  return sample ? (
+    <span className="rounded-full border border-primary px-3 py-1 text-xs font-medium text-primary">Datos de ejemplo</span>
+  ) : (
+    <span className="text-xs text-muted-foreground">Fuente: tus archivos</span>
+  );
+}
