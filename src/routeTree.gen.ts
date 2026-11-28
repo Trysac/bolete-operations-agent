@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as ShellClientesRouteImport } from './routes/_shell/clientes'
 import { Route as ShellFuentesRouteImport } from './routes/_shell/fuentes'
+import { Route as ShellHistorialRouteImport } from './routes/_shell/historial'
 import { Route as ShellInicioRouteImport } from './routes/_shell/inicio'
 import { Route as ShellPedidosRouteImport } from './routes/_shell/pedidos'
 import { Route as ShellRadiografiaRouteImport } from './routes/_shell/radiografia'
@@ -32,9 +34,19 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShellClientesRoute = ShellClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellFuentesRoute = ShellFuentesRouteImport.update({
   id: '/fuentes',
   path: '/fuentes',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellHistorialRoute = ShellHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellInicioRoute = ShellInicioRouteImport.update({
@@ -61,7 +73,9 @@ const ShellReglasRoute = ShellReglasRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
+  '/clientes': typeof ShellClientesRoute
   '/fuentes': typeof ShellFuentesRoute
+  '/historial': typeof ShellHistorialRoute
   '/inicio': typeof ShellInicioRoute
   '/pedidos': typeof ShellPedidosRoute
   '/radiografia': typeof ShellRadiografiaRoute
@@ -70,7 +84,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
+  '/clientes': typeof ShellClientesRoute
   '/fuentes': typeof ShellFuentesRoute
+  '/historial': typeof ShellHistorialRoute
   '/inicio': typeof ShellInicioRoute
   '/pedidos': typeof ShellPedidosRoute
   '/radiografia': typeof ShellRadiografiaRoute
@@ -81,7 +97,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_shell': typeof ShellRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/_shell/clientes': typeof ShellClientesRoute
   '/_shell/fuentes': typeof ShellFuentesRoute
+  '/_shell/historial': typeof ShellHistorialRoute
   '/_shell/inicio': typeof ShellInicioRoute
   '/_shell/pedidos': typeof ShellPedidosRoute
   '/_shell/radiografia': typeof ShellRadiografiaRoute
@@ -92,7 +110,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/onboarding'
+    | '/clientes'
     | '/fuentes'
+    | '/historial'
     | '/inicio'
     | '/pedidos'
     | '/radiografia'
@@ -101,7 +121,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/onboarding'
+    | '/clientes'
     | '/fuentes'
+    | '/historial'
     | '/inicio'
     | '/pedidos'
     | '/radiografia'
@@ -111,7 +133,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_shell'
     | '/onboarding'
+    | '/_shell/clientes'
     | '/_shell/fuentes'
+    | '/_shell/historial'
     | '/_shell/inicio'
     | '/_shell/pedidos'
     | '/_shell/radiografia'
@@ -147,11 +171,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_shell/clientes': {
+      id: '/_shell/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof ShellClientesRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/fuentes': {
       id: '/_shell/fuentes'
       path: '/fuentes'
       fullPath: '/fuentes'
       preLoaderRoute: typeof ShellFuentesRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/historial': {
+      id: '/_shell/historial'
+      path: '/historial'
+      fullPath: '/historial'
+      preLoaderRoute: typeof ShellHistorialRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/inicio': {
@@ -186,7 +224,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface ShellRouteChildren {
+  ShellClientesRoute: typeof ShellClientesRoute
   ShellFuentesRoute: typeof ShellFuentesRoute
+  ShellHistorialRoute: typeof ShellHistorialRoute
   ShellInicioRoute: typeof ShellInicioRoute
   ShellPedidosRoute: typeof ShellPedidosRoute
   ShellRadiografiaRoute: typeof ShellRadiografiaRoute
@@ -194,7 +234,9 @@ interface ShellRouteChildren {
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
+  ShellClientesRoute: ShellClientesRoute,
   ShellFuentesRoute: ShellFuentesRoute,
+  ShellHistorialRoute: ShellHistorialRoute,
   ShellInicioRoute: ShellInicioRoute,
   ShellPedidosRoute: ShellPedidosRoute,
   ShellRadiografiaRoute: ShellRadiografiaRoute,

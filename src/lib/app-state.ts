@@ -3,6 +3,7 @@ import { ledger as seedLedger } from "@/data/ledger";
 import type { UiLedger } from "@/lib/detection";
 import { applyDismissed, type Snapshot } from "@/lib/history";
 import type { AskSpend } from "@/lib/pricing";
+import { addReview, reviewEntry, type ReviewEntry } from "@/lib/review-history";
 import seedChat from "@/data/seed/andina-chat.txt?raw";
 import seedStock from "@/data/seed/andina-stock.csv?raw";
 
@@ -38,6 +39,8 @@ export type AppState = {
   aliases: Record<string, string>;
   /** R25: the Google Sheets link the sheet was read from, to read it again. */
   sheetLink: string | null;
+  /** R34: the last 30 live reviews, oldest first. */
+  reviews: ReviewEntry[];
   /** Transient: a detection run is in flight. Not persisted. */
   detecting: boolean;
   /** Transient: play the brain-forming transition once on the next X-ray visit. Not persisted. */
@@ -59,6 +62,7 @@ const initial: AppState = {
   askSpend: null,
   aliases: {},
   sheetLink: null,
+  reviews: [],
   detecting: false,
   justOnboarded: false,
 };
@@ -107,6 +111,14 @@ export function setDetecting(value: boolean) {
   update({ detecting: value });
 }
 /** Store a detection result; sample results also switch the data-source badge. */
+/** Short name of where the review was read from. */
+function sourceName(s: AppState) {
+  if (s.sheetLink) return "Google Sheets";
+  const extra = s.sources?.extraChats?.length ?? 0;
+  const base = s.sources?.chatName || "chat";
+  return extra > 0 ? `${base} y ${extra} más` : base;
+}
+
 export function setLedger(result: UiLedger | null) {
   // Item ids repeat across runs (c-m11-2), so decisions and edits on pedidos start fresh.
   const decisions = Object.fromEntries(
@@ -124,6 +136,13 @@ export function setLedger(result: UiLedger | null) {
     ledger: result,
     ledgerAt: isLive ? now : null,
     previous,
+    reviews:
+      isLive && result
+        ? addReview(
+            state.reviews,
+            reviewEntry([...result.items, ...(result.more ?? [])], now, sourceName(state)),
+          )
+        : state.reviews,
     decisions,
     drafts: {},
     askSpend: isLive ? null : state.askSpend,

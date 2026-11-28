@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { itemsOfClient } from "@/lib/clients";
 import { useState } from "react";
 import { toast } from "sonner";
 import { confidenceOptions, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
@@ -26,6 +27,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_shell/pedidos")({
+  validateSearch: (search: Record<string, unknown>): { cliente?: string } =>
+    typeof search["cliente"] === "string" && search["cliente"]
+      ? { cliente: search["cliente"] }
+      : {},
   head: () => ({
     meta: [
       { title: "Pedidos en riesgo · Bolete" },
@@ -63,7 +68,10 @@ const statusLabels: Record<Status, string> = {
 
 function Pedidos() {
   const { decisions, drafts } = useAppState();
-  const { items: ledger } = useLedger();
+  const { cliente } = Route.useSearch();
+  const { items: first, more } = useLedger();
+  // R33: a client from /clientes shows all of its items, not only the first three.
+  const ledger = cliente ? itemsOfClient([...first, ...more], cliente) : first;
   const [open, setOpen] = useState<string | null>(null);
   const [confirmItem, setConfirmItem] = useState<Contradiction | null>(null);
   const [approvals, setApprovals] = useState<number[]>([]);
@@ -100,6 +108,15 @@ function Pedidos() {
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
         ¿Qué pedidos de hoy están en riesgo y por qué?
       </h1>
+
+      {cliente && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Solo {cliente}.{" "}
+          <Link to="/pedidos" className="underline underline-offset-4 hover:text-foreground">
+            Ver todos
+          </Link>
+        </p>
+      )}
 
       {tooFast && (
         <p
