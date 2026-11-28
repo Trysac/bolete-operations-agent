@@ -31,3 +31,4 @@ use the editor.
 
 - App pages live under the pathless `_shell` layout (sidebar, top bar, principles footer); `/` redirects to `/onboarding`. Why: onboarding is shown first without app chrome.
 - Mock data lives in `src/data/`. Why: no backend yet.
+- Cross-screen prototype state (e.g. sample-data choice) lives in `src/lib/app-state.ts` (in-memory store via useSyncExternalStore). Why: no backend; resets on reload.
