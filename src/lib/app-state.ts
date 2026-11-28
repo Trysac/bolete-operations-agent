@@ -6,6 +6,7 @@ import type { AskSpend } from "@/lib/pricing";
 import { addReview, reviewEntry, type ReviewEntry } from "@/lib/review-history";
 import seedChat from "@/data/seed/andina-chat.txt?raw";
 import seedStock from "@/data/seed/andina-stock.csv?raw";
+import { sampleFiles } from "@/data/onboarding";
 
 export type DecisionStatus = "pendiente" | "aprobado" | "descartado" | "asignado" | "pospuesto";
 
@@ -45,6 +46,8 @@ export type AppState = {
   detecting: boolean;
   /** Transient: play the brain-forming transition once on the next X-ray visit. Not persisted. */
   justOnboarded: boolean;
+  /** Transient: R42 guided demo step (0-based), or null when no tour runs. Not persisted. */
+  tourStep: number | null;
 };
 
 const STORAGE_KEY = "bolete-demo-v1";
@@ -65,6 +68,7 @@ const initial: AppState = {
   reviews: [],
   detecting: false,
   justOnboarded: false,
+  tourStep: null,
 };
 
 function read(): AppState {
@@ -72,7 +76,7 @@ function read(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return initial;
     const saved = JSON.parse(raw) as Partial<AppState>;
-    return { ...initial, ...saved, detecting: false, justOnboarded: false };
+    return { ...initial, ...saved, detecting: false, justOnboarded: false, tourStep: null };
   } catch {
     return initial;
   }
@@ -84,7 +88,13 @@ const listeners = new Set<() => void>();
 function update(patch: Partial<AppState>) {
   state = { ...state, ...patch };
   if (typeof window !== "undefined") {
-    const { justOnboarded: _transient, detecting: _running, sources, ...rest } = state;
+    const {
+      justOnboarded: _transient,
+      detecting: _running,
+      tourStep: _tour,
+      sources,
+      ...rest
+    } = state;
     // Large exports stay in memory only; localStorage holds about 5 MB.
     const extraLength = (sources?.extraChats ?? []).reduce((n, c) => n + c.text.length, 0);
     const small = sources && sources.chat.length + sources.stock.length + extraLength < 400_000;
@@ -191,6 +201,20 @@ export function setDecision(key: string, status: DecisionStatus) {
 }
 export function setDraft(id: string, text: string) {
   update({ drafts: { ...state.drafts, [id]: text } });
+}
+/** R42: play the sample data and open the first tour step. No LLM call. */
+export function startTour() {
+  setSources(null);
+  setSheetLink(null);
+  setLedger(null);
+  update({
+    files: { chat: sampleFiles.chat, stock: sampleFiles.stock },
+    onboardingCompleted: true,
+    tourStep: 0,
+  });
+}
+export function setTourStep(step: number | null) {
+  update({ tourStep: step });
 }
 export function resetDemo() {
   try {

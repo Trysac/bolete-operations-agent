@@ -38,6 +38,7 @@ import { useDictation } from "@/lib/speech";
 import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
 import { takeSharedFile } from "@/lib/pwa";
+import { TourStartButton } from "@/components/Tour";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -75,6 +76,7 @@ function Onboarding() {
         <div className="flex flex-wrap items-center gap-4 sm:gap-8">
           <Progress step={step} />
           <SourceLabel sample={usingSampleData} />
+          <TourStartButton className="text-sm text-muted-foreground" />
         </div>
       </header>
       <main className="flex flex-1 justify-center px-4 sm:px-6 md:px-10 py-8">

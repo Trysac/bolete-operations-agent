@@ -6,6 +6,7 @@ import { deleteMyData, resetDemo, useAppState, useLedger } from "@/lib/app-state
 import { BoleteWordmark } from "@/components/BoleteBrand";
 import { SourceLabel } from "@/components/SourceLabel";
 import { countPending } from "@/lib/pending";
+import { TourPanel, TourStartButton } from "@/components/Tour";
 
 export const Route = createFileRoute("/_shell")({
   component: ShellLayout,
@@ -74,6 +75,7 @@ function ShellLayout() {
           </nav>
           <div className="mt-auto flex flex-col gap-2 px-3 text-xs text-muted-foreground">
             <p>Bolete · agente de operaciones</p>
+            <TourStartButton className="self-start" />
             <button
               type="button"
               onClick={() => {
@@ -136,6 +138,7 @@ function ShellLayout() {
         </main>
         <PrinciplesFooter />
       </div>
+      <TourPanel />
     </div>
   );
 }
