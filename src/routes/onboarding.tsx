@@ -21,6 +21,7 @@ import {
 } from "@/lib/app-state";
 import { runDetection } from "@/lib/detection";
 import { readChatFile, readSheetFile } from "@/lib/read-files";
+import { useDictation } from "@/lib/speech";
 import { classifyPairs } from "@/lib/classify.functions";
 import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
@@ -164,6 +165,7 @@ function UserBubble({ children }: { children: React.ReactNode }) {
 function StepQuestions({ onDone }: { onDone: () => void }) {
   const [answers, setAnswers] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const voice = useDictation(setDraft);
   const finished = answers.length >= mykoQuestions.length;
 
   const submit = (e: FormEvent) => {
@@ -215,10 +217,34 @@ function StepQuestions({ onDone }: { onDone: () => void }) {
               placeholder="Escribe tu respuesta"
               className="flex-1 rounded-lg border border-hairline bg-surface px-4 py-2.5 text-sm outline-hidden focus:border-primary"
             />
+            {voice.supported && (
+              <button
+                type="button"
+                onClick={voice.toggle}
+                aria-pressed={voice.listening}
+                aria-label={voice.listening ? "Detener dictado" : "Responder con voz"}
+                title={voice.listening ? "Detener dictado" : "Responder con voz"}
+                className={`rounded-lg border px-3 py-2.5 text-sm ${
+                  voice.listening
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-hairline bg-surface text-foreground hover:border-primary"
+                }`}
+              >
+                <MicIcon />
+              </button>
+            )}
             <button type="submit" className={primaryBtn} disabled={!draft.trim()}>
               Enviar
             </button>
           </form>
+        )}
+        {!finished && voice.supported && (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {voice.error ||
+              (voice.listening
+                ? "Te escucho… habla y luego pulsa Enviar."
+                : "Puedes responder con voz. Tu navegador puede enviar el audio a su servicio de dictado; Bolete no lo guarda.")}
+          </p>
         )}
       </div>
       <div className="mt-6 flex items-center justify-between">
@@ -253,6 +279,22 @@ function LockIcon() {
     >
       <rect x="3" y="7" width="10" height="7" rx="1.5" />
       <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" />
+      <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" />
     </svg>
   );
 }
