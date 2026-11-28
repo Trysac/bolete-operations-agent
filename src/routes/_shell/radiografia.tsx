@@ -10,6 +10,7 @@ import { SourceMap } from "@/components/SourceMap";
 import { buildReport, fallbackText } from "@/lib/report";
 import { plural } from "@/lib/read-files";
 import type { Contradiction } from "@/data/ledger";
+import { compareRuns } from "@/lib/history";
 
 export const Route = createFileRoute("/_shell/radiografia")({
   head: () => ({
@@ -71,7 +72,10 @@ function Radiografia() {
       </h1>
       {totalAtRisk(ledger) !== null && (
         <p className="mt-3 text-base text-muted-foreground">
-          Hay <span className="font-mono font-medium text-foreground">{formatSoles(totalAtRisk(ledger)!)}</span>{" "}
+          Hay{" "}
+          <span className="font-mono font-medium text-foreground">
+            {formatSoles(totalAtRisk(ledger)!)}
+          </span>{" "}
           en pedidos que pueden fallar, según los precios de tu planilla.
         </p>
       )}
@@ -106,6 +110,7 @@ function Radiografia() {
           )}
         </div>
       )}
+      <SinceLast />
       <OpenPromises />
       {run && (
         <details className="mt-10 rounded-xl border border-hairline bg-surface px-6 py-4 text-sm">
@@ -183,6 +188,47 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
         </div>
       )}
     </li>
+  );
+}
+
+/** R18: what changed since the previous live review. Nothing shows on the first one. */
+export function SinceLast() {
+  const { previous, ledger } = useAppState();
+  const live = ledger?.source === "live" ? ledger : null;
+  const cmp = live
+    ? compareRuns(previous?.items ?? null, [...live.items, ...(live.more ?? [])])
+    : null;
+  if (!cmp || !previous) return null;
+  const when = new Date(previous.at).toLocaleString("es-PE", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+  return (
+    <section className="mt-10" aria-labelledby="since-last">
+      <h2 id="since-last" className="font-heading text-lg font-semibold">
+        Desde tu última revisión
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Comparé con lo que subiste el {when}: {plural(cmp.nuevas.length, "nueva", "nuevas")},{" "}
+        {cmp.siguen.length} {cmp.siguen.length === 1 ? "sigue" : "siguen"},{" "}
+        {plural(cmp.resueltas.length, "resuelta", "resueltas")}.
+      </p>
+      {cmp.resueltas.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-2">
+          {cmp.resueltas.map((c) => (
+            <li
+              key={c.id}
+              className="rounded-xl border border-hairline bg-surface px-5 py-3 text-sm"
+            >
+              Resuelta: {c.summary}
+              <span className="ml-2 font-mono text-xs text-muted-foreground">
+                {c.sheet.sku} · {c.sheet.cliente}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

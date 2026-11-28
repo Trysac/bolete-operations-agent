@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { ledger as seedLedger } from "@/data/ledger";
 import type { UiLedger } from "@/lib/detection";
+import type { Snapshot } from "@/lib/history";
 import seedChat from "@/data/seed/andina-chat.txt?raw";
 import seedStock from "@/data/seed/andina-stock.csv?raw";
 
@@ -16,6 +17,10 @@ export type AppState = {
   drafts: Record<string, string>;
   /** Result of the last detection run on the user's files; null means the seeded sample ledger. */
   ledger: UiLedger | null;
+  /** When the live ledger above was found (ISO time). */
+  ledgerAt: string | null;
+  /** R18: the live review before the current one, to say what is new, open or resolved. */
+  previous: Snapshot | null;
   /** Text of the files last read, for open promises, money and Ask Bolete. Null = the seed. */
   sources: { chat: string; stock: string } | null;
   /** Transient: a detection run is in flight. Not persisted. */
@@ -32,6 +37,8 @@ const initial: AppState = {
   decisions: {},
   drafts: {},
   ledger: null,
+  ledgerAt: null,
+  previous: null,
   sources: null,
   detecting: false,
   justOnboarded: false,
@@ -85,8 +92,18 @@ export function setLedger(result: UiLedger | null) {
   const decisions = Object.fromEntries(
     Object.entries(state.decisions).filter(([k]) => !k.startsWith("pedido:")),
   );
+  const now = new Date().toISOString();
+  const old = state.ledger?.source === "live" ? state.ledger : null;
+  const isLive = result?.source === "live";
+  // Only a live review replacing a live one moves it to "previous"; a fallback leaves it as it was.
+  const previous =
+    isLive && old
+      ? { at: state.ledgerAt ?? now, items: [...old.items, ...(old.more ?? [])] }
+      : state.previous;
   update({
     ledger: result,
+    ledgerAt: isLive ? now : null,
+    previous,
     decisions,
     drafts: {},
     detecting: false,

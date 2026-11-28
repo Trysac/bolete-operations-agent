@@ -379,6 +379,11 @@ function StepSources({ onDone }: { onDone: () => void }) {
         <a className="underline" href="/demo/andina-chat-media.zip" download>
           Descargar un chat de ejemplo con audio y foto
         </a>
+        . Para ver qué cambió entre dos revisiones, sube luego la{" "}
+        <a className="underline" href="/demo/andina-stock-day2.csv" download>
+          planilla de ejemplo del día 2
+        </a>
+        .
       </p>
       {media.length > 0 && (
         <label className="mt-3 flex items-start gap-2 rounded-lg border border-hairline bg-surface p-3 text-sm">
@@ -390,8 +395,8 @@ function StepSources({ onDone }: { onDone: () => void }) {
             onChange={(e) => setReadMedia(e.target.checked)}
           />
           <span>
-            Leer {mediaCount(media)} del chat. Se envían a Gemini para pasarlos a texto; nada más sale
-            de tu equipo.
+            Leer {mediaCount(media)} del chat. Se envían a Gemini para pasarlos a texto; nada más
+            sale de tu equipo.
           </span>
         </label>
       )}
@@ -433,7 +438,9 @@ function StepSources({ onDone }: { onDone: () => void }) {
               ...(chat.summary ? { chatSummary: chat.summary } : {}),
               ...(stock.summary ? { stockSummary: stock.summary } : {}),
             });
-            setSources(sample || !chat.text || !stock.text ? null : { chat: chat.text, stock: stock.text });
+            setSources(
+              sample || !chat.text || !stock.text ? null : { chat: chat.text, stock: stock.text },
+            );
             if (sample || !chat.text || !stock.text) {
               setLedger(null);
               setUsingSampleData(true);
@@ -486,7 +493,12 @@ function PasteSheet({ onRead }: { onRead: (name: string, check: FileCheck) => vo
         <p className="text-xs text-muted-foreground">
           El link se lee una vez y debe estar compartido como "Cualquier persona con el enlace".
         </p>
-        <button type="button" className={secondaryBtn} disabled={busy || !value.trim()} onClick={() => void read()}>
+        <button
+          type="button"
+          className={secondaryBtn}
+          disabled={busy || !value.trim()}
+          onClick={() => void read()}
+        >
           {busy ? "Leyendo..." : "Leer tabla"}
         </button>
       </div>
@@ -511,7 +523,9 @@ async function detectFromTexts(chatText: string, csvText: string, media: MediaFi
     if (media.length > 0) {
       const promptHash = await hashPrompt(mediaPrompt);
       const got = await transcribeAll(media, (f) =>
-        transcribeMedia({ data: { promptId: "media-v1", promptHash, mime: f.mime, base64: f.base64 } }),
+        transcribeMedia({
+          data: { promptId: "media-v1", promptHash, mime: f.mime, base64: f.base64 },
+        }),
       );
       chat = applyTranscripts(chatText, got);
       mediaRun = { sent: media.length, read: got.size };
@@ -520,7 +534,9 @@ async function detectFromTexts(chatText: string, csvText: string, media: MediaFi
     const ledger = await runDetection(chat, csvText, {
       classify: (req) => classifyPairs({ data: req }),
     });
-    setLedger(mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger);
+    setLedger(
+      mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger,
+    );
   } catch {
     setLedger({ source: "sample", items: [], fallbackReason: "error" });
   }
