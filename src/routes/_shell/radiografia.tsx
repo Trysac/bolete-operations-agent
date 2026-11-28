@@ -1,7 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
-import { useEffect, useState } from "react";
-import { markJustOnboarded, useAppState, useLedger } from "@/lib/app-state";
+import { useEffect, useMemo, useState } from "react";
+import { markJustOnboarded, useAppState, useLedger, useSources } from "@/lib/app-state";
+import { findOpenPromises, parseChatExport, type OpenPromise } from "@/engine";
+import { formatSoles, moneyAtRisk, totalAtRisk } from "@/lib/money";
+import { shortTimestamp } from "@/lib/to-ui";
+import { waLink } from "@/lib/whatsapp";
 import { SourceMap } from "@/components/SourceMap";
 import { buildReport, fallbackText } from "@/lib/report";
 import { plural } from "@/lib/read-files";
@@ -65,6 +69,12 @@ function Radiografia() {
           ? (emptyMessage ?? "No encontré contradicciones entre este chat y esta planilla")
           : `Antes de que preguntes, encontré ${ledger.length} ${ledger.length === 1 ? "contradicción" : "contradicciones"} en tus datos`}
       </h1>
+      {totalAtRisk(ledger) !== null && (
+        <p className="mt-3 text-base text-muted-foreground">
+          Hay <span className="font-mono font-medium text-foreground">{formatSoles(totalAtRisk(ledger)!)}</span>{" "}
+          en pedidos que pueden fallar, según los precios de tu planilla.
+        </p>
+      )}
       {fellBack && (
         <p className="mt-3 text-sm text-muted-foreground">
           {fallbackText(result?.fallbackReason)} Te muestro datos de ejemplo.
@@ -96,6 +106,7 @@ function Radiografia() {
           )}
         </div>
       )}
+      <OpenPromises />
       {run && (
         <details className="mt-10 rounded-xl border border-hairline bg-surface px-6 py-4 text-sm">
           <summary className="cursor-pointer font-medium">Cómo lo revisé</summary>
@@ -149,6 +160,11 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
     >
       <p className="font-mono text-xs text-muted-foreground">{String(n).padStart(2, "0")}</p>
       <p className="mt-2 text-base font-medium leading-relaxed">{item.summary}</p>
+      {moneyAtRisk(item) !== null && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          En riesgo: <span className="font-mono">{formatSoles(moneyAtRisk(item)!)}</span>
+        </p>
+      )}
       <div className="mt-5">
         <Citations item={item} />
       </div>
@@ -158,6 +174,51 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
         </div>
       )}
     </li>
+  );
+}
+
+/** R14: someone said they would get back and never wrote again. Outside the 3-item limit. */
+function OpenPromises() {
+  const { chat } = useSources();
+  const open = useMemo<OpenPromise[]>(() => {
+    try {
+      return findOpenPromises(parseChatExport(chat));
+    } catch {
+      return [];
+    }
+  }, [chat]);
+  if (open.length === 0) return null;
+  return (
+    <section className="mt-10" aria-labelledby="open-promises">
+      <h2 id="open-promises" className="font-heading text-lg font-semibold">
+        {open.length === 1 ? "1 promesa sin respuesta" : `${open.length} promesas sin respuesta`}
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Alguien quedó en avisar y no volvió a escribir en el chat. Es un supuesto: puede haber
+        respondido por otro lado.
+      </p>
+      <ul className="mt-4 flex flex-col gap-3">
+        {open.map((p) => (
+          <li key={p.messageId} className="rounded-xl border border-hairline bg-surface p-5">
+            <p className="text-sm">&ldquo;{p.quote}&rdquo;</p>
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
+              Chat línea {p.lineNo} · {p.author} · {shortTimestamp(p.ts)} · Supuesto
+            </p>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">{p.draftEs}</p>
+              <a
+                href={waLink(p.draftEs)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Recordar en WhatsApp
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

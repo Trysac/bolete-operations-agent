@@ -15,6 +15,7 @@ import {
   markJustOnboarded,
   setDetecting,
   setLedger,
+  setSources,
   setLoadedFiles,
   setUsingSampleData,
   useAppState,
@@ -388,6 +389,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
               ...(chat.summary ? { chatSummary: chat.summary } : {}),
               ...(stock.summary ? { stockSummary: stock.summary } : {}),
             });
+            setSources(sample || !chat.text || !stock.text ? null : { chat: chat.text, stock: stock.text });
             if (sample || !chat.text || !stock.text) {
               setLedger(null);
               setUsingSampleData(true);

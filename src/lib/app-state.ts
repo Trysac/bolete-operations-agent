@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { ledger as seedLedger } from "@/data/ledger";
 import type { UiLedger } from "@/lib/detection";
+import seedChat from "@/data/seed/andina-chat.txt?raw";
+import seedStock from "@/data/seed/andina-stock.csv?raw";
 
 export type DecisionStatus = "pendiente" | "aprobado" | "descartado" | "asignado" | "pospuesto";
 
@@ -14,6 +16,8 @@ export type AppState = {
   drafts: Record<string, string>;
   /** Result of the last detection run on the user's files; null means the seeded sample ledger. */
   ledger: UiLedger | null;
+  /** Text of the files last read, for open promises, money and Ask Bolete. Null = the seed. */
+  sources: { chat: string; stock: string } | null;
   /** Transient: a detection run is in flight. Not persisted. */
   detecting: boolean;
   /** Transient: play the brain-forming transition once on the next X-ray visit. Not persisted. */
@@ -28,6 +32,7 @@ const initial: AppState = {
   decisions: {},
   drafts: {},
   ledger: null,
+  sources: null,
   detecting: false,
   justOnboarded: false,
 };
@@ -49,7 +54,10 @@ const listeners = new Set<() => void>();
 function update(patch: Partial<AppState>) {
   state = { ...state, ...patch };
   if (typeof window !== "undefined") {
-    const { justOnboarded: _transient, detecting: _running, ...persisted } = state;
+    const { justOnboarded: _transient, detecting: _running, sources, ...rest } = state;
+    // Large exports stay in memory only; localStorage holds about 5 MB.
+    const small = sources && sources.chat.length + sources.stock.length < 400_000;
+    const persisted = { ...rest, sources: small ? sources : null };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
     } catch {
@@ -84,6 +92,9 @@ export function setLedger(result: UiLedger | null) {
     detecting: false,
     usingSampleData: result === null || result.source === "sample",
   });
+}
+export function setSources(sources: AppState["sources"]) {
+  update({ sources });
 }
 export function markJustOnboarded(value: boolean) {
   update({ justOnboarded: value });
@@ -133,4 +144,10 @@ export function useLedger() {
     emptyMessage: live?.emptyMessage,
     fellBack: s.ledger?.source === "sample",
   };
+}
+
+/** The chat and sheet text behind what is shown: the user's files, or the fictional seed. */
+export function useSources() {
+  const s = useAppState();
+  return s.sources ?? { chat: seedChat, stock: seedStock };
 }

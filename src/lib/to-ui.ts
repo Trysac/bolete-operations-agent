@@ -65,6 +65,10 @@ export function toUiItem(c: EngineItem): Contradiction {
     pedido: toNumber(col(k, "pedido", "cantidad", "ordered", "quantity")),
     fecha_entrega: col(k, "fecha_entrega", "fecha de entrega", "delivery_date"),
   };
+  const precio = col(k, "precio", "precio_unitario", "price");
+  if (precio && Number.isFinite(Number(precio.replace(",", ".")))) sheet.precio = toNumber(precio);
+  const telefono = col(k, "telefono", "teléfono", "celular", "phone");
+  if (telefono) sheet.telefono = telefono;
   const sheetField = FIELD_BY_KIND[c.kind];
   const sheetValue = String(sheet[sheetField]);
   return {

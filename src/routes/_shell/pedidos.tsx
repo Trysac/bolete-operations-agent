@@ -11,6 +11,8 @@ import {
   type DecisionStatus,
 } from "@/lib/app-state";
 import { redTierApprover } from "@/lib/report";
+import { waLink } from "@/lib/whatsapp";
+import { formatSoles, moneyAtRisk } from "@/lib/money";
 import { isApprovingTooFast } from "@/lib/approval-pace";
 import {
   AlertDialog,
@@ -84,7 +86,7 @@ function Pedidos() {
     setApprovals((a) => [...a, Date.now()]);
     setOpen(null);
     if (item.tier === "azul") {
-      toast("Borrador aprobado. Lo copias y lo envías tú.", {
+      toast("Borrador aprobado. Ábrelo en WhatsApp y lo envías tú.", {
         action: { label: "Deshacer", onClick: () => setItem(item.id, "pendiente") },
       });
     }
@@ -130,6 +132,7 @@ function Pedidos() {
                   </span>
                 </div>
                 <p className="mt-4 text-base font-medium leading-relaxed">{item.summary}</p>
+                <AtRisk item={item} />
                 <div className="mt-5">
                   <Citations item={item} />
                 </div>
@@ -208,13 +211,23 @@ function Pedidos() {
                       {s === "aprobado" ? "Borrador aprobado." : "Borrador descartado."}
                     </span>
                     {s === "aprobado" && (
-                      <button
-                        type="button"
-                        onClick={() => void copy(item)}
-                        className="font-medium text-primary underline-offset-4 hover:underline"
-                      >
-                        Copiar borrador
-                      </button>
+                      <>
+                        <a
+                          href={waLink(draftOf(item), item.sheet.telefono)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90"
+                        >
+                          Abrir en WhatsApp
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => void copy(item)}
+                          className="font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                          Copiar borrador
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
@@ -272,5 +285,16 @@ function Pedidos() {
         </AlertDialogContent>
       </AlertDialog>
     </section>
+  );
+}
+
+function AtRisk({ item }: { item: Contradiction }) {
+  const v = moneyAtRisk(item);
+  if (v === null) return null;
+  return (
+    <p className="mt-2 text-sm text-muted-foreground">
+      En riesgo: <span className="font-mono font-medium text-foreground">{formatSoles(v)}</span>{" "}
+      (precio de la fila {item.sheet.row})
+    </p>
   );
 }
