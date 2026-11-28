@@ -37,6 +37,7 @@ import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { useDictation } from "@/lib/speech";
 import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
+import { takeSharedFile } from "@/lib/pwa";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -62,6 +63,9 @@ const secondaryBtn =
 
 function Onboarding() {
   const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("compartido") === "1") setStep(1);
+  }, []);
   const { usingSampleData } = useAppState();
 
   return (
@@ -368,6 +372,11 @@ function StepSources({ onDone }: { onDone: () => void }) {
         : { name: "", error: check.error },
     );
   };
+  // R40: a chat shared to the installed app lands here already loaded.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("compartido") !== "1") return;
+    void takeSharedFile().then((f) => f && void pick("chat", f));
+  }, []);
   const media = chat.media ?? [];
   /** R36: read another worksheet of the same .xlsx. */
   const pickSheet = async (name: string) => {
