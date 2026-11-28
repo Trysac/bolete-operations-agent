@@ -6,3 +6,4 @@ export * from "./run";
 export * from "./schema";
 export * from "./detect";
 export * from "./promises";
+export * from "./oversold";
