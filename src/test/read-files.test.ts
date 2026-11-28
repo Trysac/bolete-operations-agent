@@ -84,7 +84,7 @@ describe("file checks", () => {
     expect((await readChatFile(new File(["x"], "chat.pdf"))).ok).toBe(false);
   });
   it("gives the sheet its own format message", async () => {
-    const r = await readSheetFile(new File(["x"], "stock.xlsx"));
+    const r = await readSheetFile(new File(["x"], "stock.ods"));
     expect(!r.ok && r.error).toMatch(/planilla de stock como \.csv/);
   });
 });

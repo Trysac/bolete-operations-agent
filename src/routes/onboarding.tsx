@@ -297,8 +297,8 @@ function StepSources({ onDone }: { onDone: () => void }) {
           onFile={(f) => void pick("chat", f)}
         />
         <DropZone
-          label="Planilla de stock (.csv)"
-          accept=".csv"
+          label="Planilla de stock (.csv o .xlsx)"
+          accept=".csv,.xlsx"
           slot={stock}
           onFile={(f) => void pick("stock", f)}
         />

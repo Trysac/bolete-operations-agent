@@ -1,4 +1,5 @@
 import { parseChatExport, parseSheetCsv } from "@/engine";
+import { csvFromXlsx, entryText, zipEntries } from "@/lib/xlsx";
 
 /** What the upload step shows once a file is read in the browser. */
 export type FileCheck = { ok: true; text: string; summary: string } | { ok: false; error: string };
@@ -19,43 +20,9 @@ const dayMonth = (iso: string) => {
  * and inflates it with the browser's DecompressionStream. No dependency, no upload.
  */
 export async function textFromZip(buf: ArrayBuffer): Promise<string> {
-  const view = new DataView(buf);
-  const bytes = new Uint8Array(buf);
-  // End of central directory: signature 0x06054b50, searched from the end.
-  let eocd = -1;
-  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) {
-      eocd = i;
-      break;
-    }
-  }
-  if (eocd < 0) throw new Error("zip_invalid");
-  const entries = view.getUint16(eocd + 10, true);
-  let p = view.getUint32(eocd + 16, true);
-  const decoder = new TextDecoder("utf-8");
-  for (let n = 0; n < entries; n++) {
-    if (view.getUint32(p, true) !== 0x02014b50) throw new Error("zip_invalid");
-    const method = view.getUint16(p + 10, true);
-    const compressed = view.getUint32(p + 20, true);
-    const nameLen = view.getUint16(p + 28, true);
-    const extraLen = view.getUint16(p + 30, true);
-    const commentLen = view.getUint16(p + 32, true);
-    const local = view.getUint32(p + 42, true);
-    const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLen));
-    p += 46 + nameLen + extraLen + commentLen;
+  for (const [name, entry] of zipEntries(buf)) {
     if (!name.toLowerCase().endsWith(".txt") || name.includes("__MACOSX")) continue;
-    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
-    const data = bytes.subarray(start, start + compressed);
-    if (method === 0) return decoder.decode(data);
-    if (method !== 8) throw new Error("zip_method");
-    const source = new ReadableStream<BufferSource>({
-      start(c) {
-        c.enqueue(data);
-        c.close();
-      },
-    });
-    const stream = source.pipeThrough(new DecompressionStream("deflate-raw"));
-    return await new Response(stream).text();
+    return await entryText(entry);
   }
   throw new Error("zip_no_txt");
 }
@@ -117,13 +84,22 @@ export async function readChatFile(file: File): Promise<FileCheck> {
 }
 
 export async function readSheetFile(file: File): Promise<FileCheck> {
-  if (!file.name.toLowerCase().endsWith(".csv")) {
+  const lower = file.name.toLowerCase();
+  if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
     return {
       ok: false,
       error:
-        "No reconozco este formato. Acepto la planilla de stock como .csv (separada por comas o punto y coma).",
+        "No reconozco este formato. Acepto la planilla de stock como .csv (separada por comas o punto y coma) o .xlsx de Excel.",
     };
   }
   if (file.size > SHEET_MAX_BYTES) return { ok: false, error: "El archivo pesa más de 5 MB." };
-  return checkSheetText(await file.text());
+  if (lower.endsWith(".csv")) return checkSheetText(await file.text());
+  try {
+    return checkSheetText(await csvFromXlsx(await file.arrayBuffer()));
+  } catch {
+    return {
+      ok: false,
+      error: "No pude leer este .xlsx. Guárdalo de nuevo en Excel o expórtalo como .csv.",
+    };
+  }
 }
