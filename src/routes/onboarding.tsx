@@ -20,7 +20,9 @@ import {
   useAppState,
 } from "@/lib/app-state";
 import { runDetection } from "@/lib/detection";
-import { readChatFile, readSheetFile } from "@/lib/read-files";
+import { checkSheetText, readChatFile, readSheetFile, type FileCheck } from "@/lib/read-files";
+import { pastedToCsv } from "@/lib/paste-sheet";
+import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { useDictation } from "@/lib/speech";
 import { classifyPairs } from "@/lib/classify.functions";
 import { SourceLabel } from "@/components/SourceLabel";
@@ -348,6 +350,16 @@ function StepSources({ onDone }: { onDone: () => void }) {
       <p className="mt-3 text-sm text-muted-foreground">
         En WhatsApp: abre el chat, menú, Más, Exportar chat, Sin archivos
       </p>
+      <PasteSheet
+        onRead={(name, check) => {
+          setSample(false);
+          setStock(
+            check.ok
+              ? { name, error: "", summary: check.summary, text: check.text }
+              : { name: "", error: check.error },
+          );
+        }}
+      />
       <div className="mt-6">
         <button type="button" className={secondaryBtn} onClick={useSample}>
           Usar datos de ejemplo
@@ -389,6 +401,50 @@ function StepSources({ onDone }: { onDone: () => void }) {
         </button>
       </div>
     </section>
+  );
+}
+
+/** R13: a table pasted from Excel/Sheets, or a Google Sheets link read once on the server. */
+function PasteSheet({ onRead }: { onRead: (name: string, check: FileCheck) => void }) {
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const read = async () => {
+    const v = value.trim();
+    if (!v) return;
+    if (/^https?:\/\//i.test(v)) {
+      setBusy(true);
+      const res = await fetchSheetCsv({ data: { link: v } }).catch(() => ({
+        ok: false as const,
+        error: "No pude leer el link. Intenta de nuevo.",
+      }));
+      setBusy(false);
+      onRead("Google Sheets", res.ok ? checkSheetText(res.csv) : { ok: false, error: res.error });
+    } else {
+      onRead("Tabla pegada", checkSheetText(pastedToCsv(v)));
+    }
+  };
+  return (
+    <div className="mt-4 rounded-xl border border-hairline bg-surface p-4">
+      <label htmlFor="paste-sheet" className="text-sm font-medium">
+        O pega la tabla de stock, o el link de Google Sheets
+      </label>
+      <textarea
+        id="paste-sheet"
+        rows={3}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="sku, producto, stock, cliente, pedido, fecha_entrega"
+        className="mt-2 w-full rounded-lg border border-hairline bg-background p-2 font-mono text-xs"
+      />
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          El link se lee una vez y debe estar compartido como "Cualquier persona con el enlace".
+        </p>
+        <button type="button" className={secondaryBtn} disabled={busy || !value.trim()} onClick={() => void read()}>
+          {busy ? "Leyendo..." : "Leer tabla"}
+        </button>
+      </div>
+    </div>
   );
 }
 
