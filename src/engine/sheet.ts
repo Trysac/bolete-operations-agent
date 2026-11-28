@@ -30,11 +30,11 @@ const ALIASES: Record<string, string[]> = {
 /** R45: common header names, matched by prefix after the exact pass, one column per field. */
 const PATTERNS: [string, RegExp][] = [
   ["stock", /^(stock|saldo|existencia|disponible|inventario)(?!.*(min|max|segur|ideal))/],
-  ["sku", /^(cod|sku|item$)/],
+  ["sku", /^(cod|sku|item$)(?!.*(client|prov))/],
   ["product", /^(producto|descripcion|articulo|product|nombre)/],
   ["client", /^(cliente|razon_social|customer)/],
-  ["ordered", /^(cant|unidades_ped|qty|quantity)/],
-  ["promisedDate", /^((f|fecha)_(de_)?entrega|entrega|delivery)/],
+  ["ordered", /^(cant|unidades_ped|qty|quantity)(?!.*(min|max|entreg|despach))/],
+  ["promisedDate", /^((f|fecha)_(de_)?entrega|entrega$|delivery)/],
 ];
 
 /** Splits CSV text into records; a blank line is an empty record. */
