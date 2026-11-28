@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EmptyPage } from "@/components/EmptyPage";
+import { SourceMap } from "@/components/SourceMap";
+import { SourceLabel } from "@/components/ledger/Citations";
+import { useAppState } from "@/lib/app-state";
 
 export const Route = createFileRoute("/_shell/fuentes")({
   head: () => ({
@@ -12,5 +14,41 @@ export const Route = createFileRoute("/_shell/fuentes")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <EmptyPage title="Fuentes" description="Los sistemas y documentos que Bolete lee para responder." />,
+  component: Fuentes,
 });
+
+function Fuentes() {
+  const { usingSampleData, files } = useAppState();
+  const rows = [
+    { kind: "Chat de WhatsApp", name: files.chat },
+    { kind: "Planilla de stock", name: files.stock },
+  ];
+  return (
+    <section className="mx-auto max-w-5xl px-10 py-14">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">Fuentes</p>
+        <SourceLabel sample={usingSampleData} />
+      </div>
+      <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">Lo que Bolete lee</h1>
+      <div className="mt-10">
+        <SourceMap />
+      </div>
+      <h2 className="mt-12 font-heading text-lg font-semibold">Archivos cargados</h2>
+      <ul className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface">
+        {rows.map((r) => (
+          <li key={r.kind} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-hairline px-6 py-4 last:border-0">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">{r.kind}</p>
+              <p className="truncate font-mono text-xs text-muted-foreground">{r.name || "Sin archivo"}</p>
+            </div>
+            <span
+              className={`shrink-0 rounded-full px-3 py-1 text-xs ${r.name ? "bg-accent text-primary" : "bg-muted text-muted-foreground"}`}
+            >
+              {r.name ? "Leído · acceso: Operaciones" : "Pendiente de carga"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

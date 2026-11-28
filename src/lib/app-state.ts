@@ -1,13 +1,31 @@
 import { useSyncExternalStore } from "react";
 
-type AppState = { usingSampleData: boolean };
+export type AppState = {
+  usingSampleData: boolean;
+  onboardingCompleted: boolean;
+  files: { chat: string; stock: string };
+};
 
-let state: AppState = { usingSampleData: false };
+const initial: AppState = { usingSampleData: false, onboardingCompleted: false, files: { chat: "", stock: "" } };
+let state: AppState = initial;
 const listeners = new Set<() => void>();
 
-export function setUsingSampleData(value: boolean) {
-  state = { ...state, usingSampleData: value };
+function update(patch: Partial<AppState>) {
+  state = { ...state, ...patch };
   listeners.forEach((l) => l());
+}
+
+export function setUsingSampleData(value: boolean) {
+  update({ usingSampleData: value });
+}
+export function setLoadedFiles(files: AppState["files"]) {
+  update({ files });
+}
+export function completeOnboarding() {
+  if (!state.onboardingCompleted) update({ onboardingCompleted: true });
+}
+export function getAppState() {
+  return state;
 }
 
 function subscribe(l: () => void) {
@@ -15,8 +33,6 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
-const serverState: AppState = { usingSampleData: false };
-
 export function useAppState() {
-  return useSyncExternalStore(subscribe, () => state, () => serverState);
+  return useSyncExternalStore(subscribe, () => state, () => initial);
 }

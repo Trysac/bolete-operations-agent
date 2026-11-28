@@ -1,16 +1,89 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { EmptyPage } from "@/components/EmptyPage";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { ledger } from "@/data/ledger";
+import { rules } from "@/data/rules";
+import { lateSuppliers, ownerDecisions } from "@/data/inicio";
+import { ActionRow } from "@/components/ActionRow";
+import { needsReconfirmation } from "@/lib/rule-status";
 
 export const Route = createFileRoute("/_shell/inicio")({
   head: () => ({
     meta: [
-      { title: "Inicio · Bolete" },
-      { name: "description", content: "Un resumen sereno de lo que pide atención hoy en Distribuidora Andina." },
-      { property: "og:title", content: "Inicio · Bolete" },
-      { property: "og:description", content: "Un resumen sereno de lo que pide atención hoy en Distribuidora Andina." },
+      { title: "Inicio de operaciones · Bolete" },
+      { name: "description", content: "Solo las excepciones de hoy en Distribuidora Andina." },
+      { property: "og:title", content: "Inicio de operaciones · Bolete" },
+      { property: "og:description", content: "Solo las excepciones de hoy en Distribuidora Andina." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <EmptyPage title="Inicio" description="Un resumen sereno de lo que pide atención hoy en Distribuidora Andina." />,
+  component: Inicio,
 });
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-hairline bg-surface p-6">
+      <h2 className="font-heading text-base font-semibold">{title}</h2>
+      <ul className="mt-4 flex flex-col gap-2">{children}</ul>
+    </section>
+  );
+}
+
+function Inicio() {
+  const flagged = rules.filter((r) => needsReconfirmation(r));
+  return (
+    <div className="mx-auto max-w-6xl px-10 py-14">
+      <nav aria-label="Ruta" className="text-sm text-muted-foreground">
+        Home de Celia <span aria-hidden>›</span> Operaciones
+      </nav>
+      <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">Inicio de operaciones</h1>
+      <p className="mt-2 text-muted-foreground">Solo lo que se salió de lo normal hoy.</p>
+
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)_320px] gap-6">
+        <div className="flex flex-col gap-6">
+          <Group title="Contradicciones de hoy">
+            {ledger.map((item) => (
+              <ActionRow key={item.id} label={item.summary}>
+                <Link to="/pedidos" className="hover:underline">
+                  {item.summary}
+                </Link>
+                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  Chat · línea {item.chat.line} · Planilla · fila {item.sheet.row}
+                </p>
+              </ActionRow>
+            ))}
+          </Group>
+          <Group title="Proveedores atrasados">
+            {lateSuppliers.map((s) => (
+              <ActionRow key={s.id} label={s.text}>
+                {s.text}
+              </ActionRow>
+            ))}
+          </Group>
+          <Group title="Reglas por reconfirmar">
+            {flagged.map((r) => (
+              <ActionRow key={r.id} label={`${r.client}: ${r.rule}`}>
+                <Link to="/reglas" search={{ cliente: r.client }} className="hover:underline">
+                  {r.client}: {r.rule}
+                </Link>
+              </ActionRow>
+            ))}
+          </Group>
+        </div>
+        <aside className="self-start rounded-xl border border-hairline bg-surface p-6">
+          <h2 className="font-heading text-base font-semibold">Decisiones que solo tú puedes tomar</h2>
+          <ul className="mt-4 flex flex-col gap-2">
+            {ownerDecisions.map((d) => (
+              <ActionRow key={d.id} label={d.text} stacked>
+                {d.text}
+              </ActionRow>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs text-muted-foreground">Pasan a tu foco de la mañana</p>
+        </aside>
+      </div>
+
+      <p className="mt-14 text-center text-xs text-muted-foreground">Bolete no lee tu Human OS.</p>
+    </div>
+  );
+}

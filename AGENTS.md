@@ -34,3 +34,5 @@ use the editor.
 - Cross-screen prototype state (e.g. sample-data choice) lives in `src/lib/app-state.ts` (in-memory store via useSyncExternalStore). Why: no backend; resets on reload.
 - Contradiction data and its tier/confidence labels live in `src/data/ledger.ts`; shared citation UI in `src/components/ledger/`. Why: /radiografia and /pedidos render the same items.
 - The fast-approval warning rule is `src/lib/approval-pace.ts`, tested in `src/test/approval-pace.test.ts`. Why: keeps the rule pure and testable.
+- Rule staleness (>60 days or contradicted) lives in `src/lib/rule-status.ts` with a fixed prototype "today" (REFERENCE_DATE), tested in `src/test/rule-status.test.ts`. Why: mock dates must give stable ages.
+- `/` redirects to `/inicio` once onboarding is completed (in-memory flag), else `/onboarding`. Why: Inicio is the post-onboarding landing.
