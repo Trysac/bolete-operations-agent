@@ -10,7 +10,13 @@ export class SheetFormatError extends Error {
 }
 
 const norm = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/\s+/g, "_");
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_\s]/g, "")
+    .trim()
+    .replace(/\s+/g, "_");
 
 const ALIASES: Record<string, string[]> = {
   sku: ["sku", "codigo"],
@@ -20,6 +26,16 @@ const ALIASES: Record<string, string[]> = {
   ordered: ["pedido", "cantidad", "ordered", "quantity"],
   promisedDate: ["fecha_entrega", "fecha_de_entrega", "delivery_date"],
 };
+
+/** R45: common header names, matched by prefix after the exact pass, one column per field. */
+const PATTERNS: [string, RegExp][] = [
+  ["stock", /^(stock|saldo|existencia|disponible|inventario)(?!.*(min|max|segur|ideal))/],
+  ["sku", /^(cod|sku|item$)/],
+  ["product", /^(producto|descripcion|articulo|product|nombre)/],
+  ["client", /^(cliente|razon_social|customer)/],
+  ["ordered", /^(cant|unidades_ped|qty|quantity)/],
+  ["promisedDate", /^((f|fecha)_(de_)?entrega|entrega|delivery)/],
+];
 
 /** Splits CSV text into records; a blank line is an empty record. */
 export function splitRecords(text: string, delim: string): string[][] {
@@ -64,9 +80,22 @@ export function splitRecords(text: string, delim: string): string[][] {
   return out;
 }
 
+/**
+ * R45: "1.200" and "1,200" are thousands, "1,5" and "1.5" decimals, "2.500,50" both;
+ * a trailing unit ("40 cajas") is dropped.
+ */
 function num(s: string): number | undefined {
-  const v = s.replace(/\s/g, "").replace(",", ".");
-  if (v === "") return undefined;
+  const m = /^-?[\d.,]+/.exec(s.replace(/\s/g, ""));
+  if (!m) return undefined;
+  let v = m[0];
+  if (v.includes(".") && v.includes(",")) {
+    const dec = v.lastIndexOf(",") > v.lastIndexOf(".") ? "," : ".";
+    v = v
+      .split(dec === "," ? "." : ",")
+      .join("")
+      .replace(",", ".");
+  } else if (/^-?\d{1,3}([.,]\d{3})+$/.test(v)) v = v.replace(/[.,]/g, "");
+  else v = v.replace(",", ".");
   const n = Number(v);
   return Number.isFinite(n) ? n : undefined;
 }
@@ -82,12 +111,21 @@ export function parseSheetCsv(text: string): SheetRow[] {
   const records = splitRecords(text, delim);
   const header = records[0] ?? [];
   const idx: Record<string, number> = {};
-  header.forEach((h, i) => {
-    const n = norm(h);
-    for (const [key, names] of Object.entries(ALIASES)) {
-      if (idx[key] === undefined && names.includes(n)) idx[key] = i;
+  const names = header.map(norm);
+  names.forEach((n, i) => {
+    for (const [key, list] of Object.entries(ALIASES)) {
+      if (idx[key] === undefined && list.includes(n)) idx[key] = i;
     }
   });
+  const taken = new Set(Object.values(idx));
+  for (const [key, re] of PATTERNS) {
+    if (idx[key] !== undefined) continue;
+    const i = names.findIndex((n, j) => !taken.has(j) && re.test(n));
+    if (i >= 0) {
+      idx[key] = i;
+      taken.add(i);
+    }
+  }
   const missing: string[] = [];
   if (idx["sku"] === undefined && idx["product"] === undefined) missing.push("sku o producto");
   if (idx["stock"] === undefined) missing.push("stock");

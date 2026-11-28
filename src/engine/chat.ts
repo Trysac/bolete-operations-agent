@@ -92,10 +92,7 @@ function classify(text: string): MessageKind {
 }
 
 export function parseChatExport(input: string): ChatMessage[] {
-  const clean = input
-    .replace(/^﻿/, "")
-    .replace(/[‎‏]/g, "")
-    .replace(/[  ]/g, " ");
+  const clean = input.replace(/^﻿/, "").replace(/[‎‏]/g, "").replace(/[  ]/g, " ");
   const lines = clean.split(/\r\n|\r|\n/);
 
   interface Raw {
@@ -125,14 +122,22 @@ export function parseChatExport(input: string): ChatMessage[] {
     let author = "";
     let text = full;
     let isSystem = true;
-    if (am) {
+    // R45: 'Rosa creó el grupo "Pedidos: Sur"' is a system line, not an author.
+    if (am && !/["“”]/.test(am[1]!)) {
       author = am[1]!.trim();
       text = am[2]!;
       isSystem = false;
     }
     text = text.replace(EDITED, "");
     const kind: MessageKind = isSystem ? "system" : classify(text);
-    out.push({ id: `m${r.lineNo}`, lineNo: r.lineNo, ts: toIso(r.h, monthFirst), author, text, kind });
+    out.push({
+      id: `m${r.lineNo}`,
+      lineNo: r.lineNo,
+      ts: toIso(r.h, monthFirst),
+      author,
+      text,
+      kind,
+    });
   }
   return out;
 }

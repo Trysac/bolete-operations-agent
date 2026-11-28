@@ -3,7 +3,8 @@ import { useAppState } from "@/lib/app-state";
 import { formatDay } from "@/lib/dates";
 import { formatSoles } from "@/lib/money";
 import { plural } from "@/lib/read-files";
-import { newestFirst, trend } from "@/lib/review-history";
+import { newestFirst, sampleReviews, trend } from "@/lib/review-history";
+import { REFERENCE_DATE } from "@/lib/rule-status";
 
 export const Route = createFileRoute("/_shell/historial")({
   head: () => ({
@@ -43,7 +44,9 @@ function Trend({ values }: { values: number[] }) {
 }
 
 function Historial() {
-  const { reviews } = useAppState();
+  const { reviews: saved, usingSampleData } = useAppState();
+  const sample = saved.length === 0 && usingSampleData;
+  const reviews = sample ? sampleReviews(REFERENCE_DATE) : saved;
   const list = newestFirst(reviews);
   return (
     <section className="mx-auto max-w-5xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
@@ -57,6 +60,11 @@ function Historial() {
         </p>
       ) : (
         <>
+          {sample && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Datos de ejemplo. Cuando revises tus archivos, tus revisiones reemplazan estas.
+            </p>
+          )}
           <Trend values={trend(reviews)} />
           <ul className="mt-8 flex flex-col gap-3">
             {list.map((r) => (

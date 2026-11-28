@@ -29,3 +29,18 @@ export const trend = (list: ReviewEntry[]) =>
   [...list]
     .sort((a, b) => a.at.localeCompare(b.at))
     .flatMap((e) => (e.atRisk === null ? [] : [e.atRisk]));
+
+/** R46: 4 fictional past reviews for the sample demo, with a falling S/ trend; never saved. */
+export function sampleReviews(today: string): ReviewEntry[] {
+  const day = (back: number) => {
+    const d = new Date(`${today}T09:00:00.000Z`);
+    d.setUTCDate(d.getUTCDate() - back);
+    return d.toISOString();
+  };
+  return [
+    { at: day(7), items: 5, atRisk: 4820, source: "Datos de ejemplo" },
+    { at: day(5), items: 4, atRisk: 3650, source: "Datos de ejemplo" },
+    { at: day(3), items: 4, atRisk: 2910, source: "Datos de ejemplo" },
+    { at: day(1), items: 3, atRisk: 2040, source: "Datos de ejemplo" },
+  ];
+}
