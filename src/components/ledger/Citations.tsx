@@ -1,5 +1,6 @@
 import type { Contradiction, SheetRow } from "@/data/ledger";
 import { chatLabel } from "@/lib/to-ui";
+import { formatDay } from "@/lib/dates";
 
 function Highlight({ text, value }: { text: string; value: string }) {
   const i = value ? text.indexOf(value) : -1;
@@ -48,10 +49,10 @@ export function Citations({ item }: { item: Contradiction }) {
                 <td className="py-1">
                   {c === item.conflict.sheetField ? (
                     <mark className="rounded-sm bg-signal px-0.5 text-foreground">
-                      {String(item.sheet[c] ?? "")}
+                      {cell(c, item)}
                     </mark>
                   ) : (
-                    String(item.sheet[c] ?? "")
+                    cell(c, item)
                   )}
                 </td>
               </tr>
@@ -80,3 +81,8 @@ export function MissingTags({ missing }: { missing: string[] }) {
 }
 
 export { SourceLabel } from "@/components/SourceLabel";
+
+const cell = (c: keyof SheetRow, item: Contradiction) => {
+  const v = String(item.sheet[c] ?? "");
+  return c === "fecha_entrega" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v) ? formatDay(v) : v;
+};

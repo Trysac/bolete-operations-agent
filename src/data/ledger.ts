@@ -120,8 +120,8 @@ export const ledger: Contradiction[] = [
 
 export const tierLabels: Record<Tier, string> = {
   gris: "Solo lectura",
-  azul: "Acción reversible",
-  rojo: "Requiere aprobación explícita",
+  azul: "Se puede deshacer",
+  rojo: "Necesita tu aprobación",
 };
 
 export const confidenceOptions: { value: Confidence; label: string }[] = [

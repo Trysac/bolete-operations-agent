@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useAppState, useLedger } from "@/lib/app-state";
 import { rules } from "@/data/rules";
 import { lateSuppliers, ownerDecisions } from "@/data/inicio";
+import { KpiStrip } from "@/components/KpiStrip";
 import { ActionRow } from "@/components/ActionRow";
 import { needsReconfirmation } from "@/lib/rule-status";
 import { chatLabel } from "@/lib/to-ui";
@@ -41,14 +42,15 @@ function Inicio() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <nav aria-label="Ruta" className="text-sm text-muted-foreground">
-        Home de Celia <span aria-hidden>›</span> Operaciones
+        Mycelium <span aria-hidden>›</span> Operaciones
       </nav>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
         Inicio de operaciones
       </h1>
       <p className="mt-2 text-muted-foreground">Solo lo que se salió de lo normal hoy.</p>
+      <KpiStrip />
 
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)_320px] gap-6">
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-6">
           <Group title="Contradicciones de hoy">
             {open.length === 0 && (
@@ -65,7 +67,7 @@ function Inicio() {
                   <Link to="/pedidos" className="hover:underline">
                     {item.summary}
                   </Link>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  <p className="mt-1 font-mono text-[13px] text-muted-foreground">
                     {chatLabel(item.chat)} · Planilla · fila {item.sheet.row}
                   </p>
                 </div>
@@ -80,14 +82,14 @@ function Inicio() {
           </Group>
           <Group title="Proveedores atrasados">
             {lateSuppliers.map((s) => (
-              <ActionRow key={s.id} id={s.id} label={s.text}>
+              <ActionRow key={s.id} id={s.id} kind="supplier" label={s.text}>
                 {s.text}
               </ActionRow>
             ))}
           </Group>
           <Group title="Reglas por reconfirmar">
             {flagged.map((r) => (
-              <ActionRow key={r.id} id={r.id} label={`${r.client}: ${r.rule}`}>
+              <ActionRow key={r.id} id={r.id} kind="rule" label={`${r.client}: ${r.rule}`}>
                 <Link to="/reglas" search={{ cliente: r.client }} className="hover:underline">
                   {r.client}: {r.rule}
                 </Link>
@@ -101,16 +103,14 @@ function Inicio() {
           </h2>
           <ul className="mt-4 flex flex-col gap-2">
             {ownerDecisions.map((d) => (
-              <ActionRow key={d.id} id={d.id} label={d.text} stacked>
+              <ActionRow key={d.id} id={d.id} kind="owner" label={d.text} stacked>
                 {d.text}
               </ActionRow>
             ))}
           </ul>
-          <p className="mt-4 text-xs text-muted-foreground">Pasan a tu foco de la mañana</p>
+          <p className="mt-4 text-[13px] text-muted-foreground">Pasan a tu foco de la mañana</p>
         </aside>
       </div>
-
-      <p className="mt-14 text-center text-xs text-muted-foreground">Bolete no lee tu Human OS.</p>
     </div>
   );
 }

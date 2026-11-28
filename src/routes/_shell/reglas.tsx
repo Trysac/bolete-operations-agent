@@ -3,6 +3,7 @@ import { useState } from "react";
 import { setDecision, useAppState } from "@/lib/app-state";
 import { toast } from "sonner";
 import { clients, rules, type ClientRule } from "@/data/rules";
+import { reglasTitle } from "@/lib/design";
 import { ageInDays, formatAge, needsReconfirmation } from "@/lib/rule-status";
 
 export const Route = createFileRoute("/_shell/reglas")({
@@ -37,7 +38,7 @@ function Reglas() {
     <section className="mx-auto max-w-4xl px-4 sm:px-6 md:px-10 py-8 md:py-14">
       <p className="text-sm text-muted-foreground">Reglas de clientes</p>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
-        ¿Cómo atiendo al cliente X?
+        {reglasTitle(selected ?? "tus clientes")}
       </h1>
       <div className="mt-8 flex gap-2" role="tablist" aria-label="Cliente">
         {clients.map((c) => (

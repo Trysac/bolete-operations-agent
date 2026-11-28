@@ -25,6 +25,8 @@ import { runReview } from "@/lib/review";
 import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { AskBolete } from "@/components/AskBolete";
 import { ClientAliases } from "@/components/ClientAliases";
+import { KpiStrip } from "@/components/KpiStrip";
+import { kindLabel, spanishDates } from "@/lib/design";
 
 export const Route = createFileRoute("/_shell/radiografia")({
   head: () => ({
@@ -88,20 +90,12 @@ function Radiografia() {
           ? (emptyMessage ?? "No encontré contradicciones entre este chat y esta planilla")
           : `Antes de que preguntes, encontré ${ledger.length} ${ledger.length === 1 ? "contradicción" : "contradicciones"} en tus datos`}
       </h1>
-      {totalAtRisk(ledger) !== null && (
-        <p className="mt-3 text-base text-muted-foreground">
-          Hay{" "}
-          <span className="font-mono font-medium text-foreground">
-            {formatSoles(totalAtRisk(ledger)!)}
-          </span>{" "}
-          en pedidos que pueden fallar, según los precios de tu planilla.
-        </p>
-      )}
       {fellBack && (
         <p className="mt-3 text-sm text-muted-foreground">
           {fallbackText(result?.fallbackReason)} Te muestro datos de ejemplo.
         </p>
       )}
+      <KpiStrip />
       <ol className="mt-10 flex flex-col gap-6">
         {ledger.map((item, i) => (
           <XrayItem key={item.id} item={item} n={i + 1} delay={0.2 + i * 0.5} />
@@ -129,10 +123,22 @@ function Radiografia() {
           )}
         </div>
       )}
+      <TakeWithYou
+        all={all}
+        ledger={ledger}
+        more={more}
+        run={run}
+        stock={stock}
+        dated={dated}
+        live={live}
+      />
       <SinceLast />
       <AlsoSeen />
       <AskBolete />
-      <ClientAliases />
+      <details className="mt-10 rounded-xl border border-hairline bg-surface px-6 py-4 text-sm">
+        <summary className="cursor-pointer font-medium">Ajustes: apodos de clientes</summary>
+        <ClientAliases />
+      </details>
       {run && (
         <details className="mt-10 rounded-xl border border-hairline bg-surface px-6 py-4 text-sm">
           <summary className="cursor-pointer font-medium">Cómo lo revisé</summary>
@@ -191,7 +197,39 @@ function Radiografia() {
         </details>
       )}
       <ReReadSheet />
-      <div className="mt-10 flex flex-wrap items-center justify-end gap-4">
+    </section>
+  );
+}
+
+type RunInfo = ReturnType<typeof useLedger>["run"];
+
+/** ADR-003 D4: downloads and the digest in one action bar. */
+function TakeWithYou({
+  all,
+  ledger,
+  more,
+  run,
+  stock,
+  dated,
+  live,
+}: {
+  all: Contradiction[];
+  ledger: Contradiction[];
+  more: Contradiction[];
+  run: RunInfo;
+  stock: string;
+  dated: number;
+  live: boolean;
+}) {
+  return (
+    <section
+      aria-labelledby="llevalo"
+      className="mt-10 rounded-xl border border-hairline bg-surface p-6"
+    >
+      <h2 id="llevalo" className="font-heading text-lg font-semibold">
+        Llévalo contigo
+      </h2>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         {all.length > 0 && (
           <button
             type="button"
@@ -248,13 +286,22 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
       className="animate-fade-up rounded-xl border border-hairline bg-surface p-6"
       style={{ animationDelay: `${delay}s` }}
     >
-      <p className="font-mono text-xs text-muted-foreground">{String(n).padStart(2, "0")}</p>
-      <p className="mt-2 text-base font-medium leading-relaxed">{item.summary}</p>
-      {moneyAtRisk(item) !== null && (
-        <p className="mt-1 text-sm text-muted-foreground">
-          En riesgo: <span className="font-mono">{formatSoles(moneyAtRisk(item)!)}</span>
+      <div className="flex items-start justify-between gap-4">
+        <p className="flex items-center gap-2">
+          <span className="font-mono text-[13px] text-muted-foreground">
+            {String(n).padStart(2, "0")}
+          </span>
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-[13px] font-medium text-primary">
+            {kindLabel(item.kind)}
+          </span>
         </p>
-      )}
+        {moneyAtRisk(item) !== null && (
+          <p className="shrink-0 font-heading text-xl font-semibold">
+            {formatSoles(moneyAtRisk(item)!)}
+          </p>
+        )}
+      </div>
+      <p className="mt-3 text-base font-medium leading-relaxed">{spanishDates(item.summary)}</p>
       <div className="mt-5">
         <Citations item={item} />
       </div>
@@ -271,13 +318,21 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
           {restock.text}, fila {restock.row}. No cambia nada hasta que lo hagas tú.
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => dismissItem(itemKey(item))}
-        className="mt-4 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-      >
-        No es una contradicción
-      </button>
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        <Link
+          to="/pedidos"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          Ver borrador
+        </Link>
+        <button
+          type="button"
+          onClick={() => dismissItem(itemKey(item))}
+          className="text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          No es una contradicción
+        </button>
+      </div>
     </li>
   );
 }

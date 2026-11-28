@@ -3,6 +3,7 @@ import { itemsOfClient } from "@/lib/clients";
 import { useState } from "react";
 import { toast } from "sonner";
 import { confidenceOptions, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
+import { confidenceReason, kindLabel, spanishDates } from "@/lib/design";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
 import {
   setDecision,
@@ -139,16 +140,28 @@ function Pedidos() {
             >
               <div className="p-6">
                 <div className="flex items-center justify-between gap-4">
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-medium ${tierStyles[item.tier]}`}
-                  >
-                    {tierLabels[item.tier]}
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-accent px-2.5 py-0.5 text-[13px] font-medium text-primary">
+                      {kindLabel(item.kind)}
+                    </span>
+                    <span
+                      className={`rounded-full border px-3 py-0.5 text-[13px] font-medium ${tierStyles[item.tier]}`}
+                    >
+                      {tierLabels[item.tier]}
+                    </span>
                   </span>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    Chat línea {item.chat.line} · {statusLabels[s]}
-                  </span>
+                  {moneyAtRisk(item) !== null && (
+                    <span className="shrink-0 font-heading text-xl font-semibold">
+                      {formatSoles(moneyAtRisk(item)!)}
+                    </span>
+                  )}
                 </div>
-                <p className="mt-4 text-base font-medium leading-relaxed">{item.summary}</p>
+                <p className="mt-2 font-mono text-[13px] text-muted-foreground">
+                  Chat línea {item.chat.line} · {statusLabels[s]}
+                </p>
+                <p className="mt-3 text-base font-medium leading-relaxed">
+                  {spanishDates(item.summary)}
+                </p>
                 <AtRisk item={item} />
                 <div className="mt-5">
                   <Citations item={item} />
@@ -163,7 +176,7 @@ function Pedidos() {
                     type="button"
                     onClick={() => setOpen(expanded ? null : item.id)}
                     aria-expanded={expanded}
-                    className="mt-5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className="mt-5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                   >
                     {expanded ? "Ocultar borrador" : "Ver borrador"}
                   </button>
@@ -256,24 +269,12 @@ function Pedidos() {
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-4 border-t border-hairline px-6 py-3 text-xs">
-                <span className="text-muted-foreground">Confianza</span>
-                <div className="flex gap-1" role="radiogroup" aria-label="Confianza">
-                  {confidenceOptions.map((o) => {
-                    const on = o.value === item.confidence;
-                    return (
-                      <span
-                        key={o.value}
-                        role="radio"
-                        aria-checked={on}
-                        className={`rounded-full px-3 py-1 ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-                      >
-                        {o.label}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
+              <p className="border-t border-hairline px-6 py-3 text-[13px] text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Confianza: {confidenceOptions.find((o) => o.value === item.confidence)?.label}.
+                </span>{" "}
+                {confidenceReason(item.confidence)}
+              </p>
             </li>
           );
         })}
@@ -306,12 +307,10 @@ function Pedidos() {
 }
 
 function AtRisk({ item }: { item: Contradiction }) {
-  const v = moneyAtRisk(item);
-  if (v === null) return null;
+  if (moneyAtRisk(item) === null) return null;
   return (
     <p className="mt-2 text-sm text-muted-foreground">
-      En riesgo: <span className="font-mono font-medium text-foreground">{formatSoles(v)}</span>{" "}
-      (precio de la fila {item.sheet.row})
+      En riesgo según el precio de la fila {item.sheet.row}
     </p>
   );
 }

@@ -51,7 +51,7 @@ function Fuentes() {
             <span
               className={`shrink-0 rounded-full px-3 py-1 text-xs ${r.name ? "bg-accent text-primary" : "bg-muted text-muted-foreground"}`}
             >
-              {r.name ? "Leído · acceso: Operaciones" : "Pendiente de carga"}
+              {r.name ? "Leído · acceso: Operaciones" : "Por conectar"}
             </span>
           </li>
         ))}

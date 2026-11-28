@@ -10,6 +10,8 @@ import {
   sampleFiles,
 } from "@/data/onboarding";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
+import { BoleteWordmark } from "@/components/BoleteBrand";
+import { outcomeChips, promiseLine } from "@/lib/design";
 import {
   completeOnboarding,
   markJustOnboarded,
@@ -65,7 +67,7 @@ function Onboarding() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between px-4 sm:px-6 md:px-10 py-7">
-        <span className="font-heading text-lg font-semibold tracking-tight">Mycelium AI</span>
+        <BoleteWordmark />
         <div className="flex items-center gap-8">
           <Progress step={step} />
           <SourceLabel sample={usingSampleData} />
@@ -188,6 +190,19 @@ function StepQuestions({ onDone }: { onDone: () => void }) {
 
   return (
     <section>
+      <p className="font-heading text-2xl font-semibold leading-snug tracking-tight">
+        {promiseLine}
+      </p>
+      <ul className="mt-4 mb-10 flex flex-wrap gap-2" aria-label="Lo que obtienes">
+        {outcomeChips.map((c) => (
+          <li
+            key={c}
+            className="rounded-full border border-hairline bg-surface px-3 py-1 text-sm text-foreground"
+          >
+            {c}
+          </li>
+        ))}
+      </ul>
       <StepTitle n={1} title="Myko te pregunta">
         Myko es la guía de Mycelium. Tres preguntas para abrir los agentes correctos.
       </StepTitle>

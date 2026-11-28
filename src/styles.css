@@ -179,6 +179,24 @@
     font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      font-size: 16px;
+    }
+  }
+
+  /* ADR-003 D9: disabled controls keep AA contrast (4.5:1) instead of fading out. */
+  button:disabled,
+  input:disabled {
+    cursor: not-allowed;
+    background-color: var(--color-muted);
+    color: var(--color-foreground);
+    border-color: var(--color-hairline);
+    opacity: 1;
   }
 }
 
@@ -193,11 +211,11 @@
 @keyframes node-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.92);
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: scale(1);
   }
 }
 @utility animate-draw-line {

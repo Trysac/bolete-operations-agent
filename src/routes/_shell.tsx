@@ -3,6 +3,7 @@ import { currentUser, navItems } from "@/data/organization";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
 import { useState } from "react";
 import { deleteMyData, resetDemo, useAppState, useLedger } from "@/lib/app-state";
+import { BoleteWordmark } from "@/components/BoleteBrand";
 import { SourceLabel } from "@/components/SourceLabel";
 import { countPending } from "@/lib/pending";
 
@@ -31,8 +32,8 @@ function ShellLayout() {
       </a>
       <aside className="flex w-full shrink-0 flex-col border-b border-hairline bg-surface px-5 py-4 md:w-64 md:border-b-0 md:border-r md:py-7">
         <div className="flex items-center justify-between">
-          <Link to="/inicio" className="px-3 font-heading text-lg font-semibold tracking-tight">
-            Mycelium AI
+          <Link to="/inicio" className="px-3" aria-label="Bolete en Mycelium AI, inicio">
+            <BoleteWordmark />
           </Link>
           <button
             type="button"
