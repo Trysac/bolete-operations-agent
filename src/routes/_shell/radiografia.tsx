@@ -116,6 +116,15 @@ function Radiografia() {
               {plural(run.messages, "mensaje", "mensajes")} y {plural(run.rows, "fila", "filas")},
               en tu navegador
             </dd>
+            {run.media && (
+              <>
+                <dt>Audios y fotos</dt>
+                <dd>
+                  Leí {run.media.read} de {run.media.sent} con Gemini, porque lo pediste. Las citas
+                  los marcan como "(audio transcrito)" o "(foto leída)".
+                </dd>
+              </>
+            )}
             <dt>Comparé</dt>
             <dd>
               {plural(run.pairs, "par", "pares")} mensaje–fila que nombran el mismo cliente o

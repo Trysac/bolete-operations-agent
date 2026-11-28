@@ -21,7 +21,17 @@ import {
   useAppState,
 } from "@/lib/app-state";
 import { runDetection } from "@/lib/detection";
-import { checkSheetText, readChatFile, readSheetFile, type FileCheck } from "@/lib/read-files";
+import { hashPrompt } from "@/engine";
+import mediaPrompt from "@/engine/media-v1.md?raw";
+import { applyTranscripts, transcribeAll, type MediaFile } from "@/lib/media";
+import { transcribeMedia } from "@/lib/media.functions";
+import {
+  checkSheetText,
+  plural,
+  readChatFile,
+  readSheetFile,
+  type FileCheck,
+} from "@/lib/read-files";
 import { pastedToCsv } from "@/lib/paste-sheet";
 import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { useDictation } from "@/lib/speech";
@@ -302,12 +312,20 @@ function MicIcon() {
   );
 }
 
-type Slot = { name: string; error: string; summary?: string; text?: string; reading?: boolean };
+type Slot = {
+  name: string;
+  error: string;
+  summary?: string;
+  text?: string;
+  reading?: boolean;
+  media?: MediaFile[];
+};
 
 function StepSources({ onDone }: { onDone: () => void }) {
   const [chat, setChat] = useState<Slot>({ name: "", error: "" });
   const [stock, setStock] = useState<Slot>({ name: "", error: "" });
   const [sample, setSample] = useState(false);
+  const [readMedia, setReadMedia] = useState(false);
   const ready = sample || Boolean(chat.text && stock.text);
 
   const useSample = () => {
@@ -324,10 +342,17 @@ function StepSources({ onDone }: { onDone: () => void }) {
     const check = kind === "chat" ? await readChatFile(file) : await readSheetFile(file);
     set(
       check.ok
-        ? { name: file.name, error: "", summary: check.summary, text: check.text }
+        ? {
+            name: file.name,
+            error: "",
+            summary: check.summary,
+            text: check.text,
+            ...(check.media ? { media: check.media } : {}),
+          }
         : { name: "", error: check.error },
     );
   };
+  const media = chat.media ?? [];
 
   return (
     <section>
@@ -349,8 +374,27 @@ function StepSources({ onDone }: { onDone: () => void }) {
         />
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        En WhatsApp: abre el chat, menú, Más, Exportar chat, Sin archivos
+        En WhatsApp: abre el chat, menú, Más, Exportar chat. Elige Incluir archivos si quieres que
+        lea audios y fotos.{" "}
+        <a className="underline" href="/demo/andina-chat-media.zip" download>
+          Descargar un chat de ejemplo con audio y foto
+        </a>
       </p>
+      {media.length > 0 && (
+        <label className="mt-3 flex items-start gap-2 rounded-lg border border-hairline bg-surface p-3 text-sm">
+          <input
+            id="read-media"
+            type="checkbox"
+            className="mt-0.5"
+            checked={readMedia}
+            onChange={(e) => setReadMedia(e.target.checked)}
+          />
+          <span>
+            Leer {mediaCount(media)} del chat. Se envían a Gemini para pasarlos a texto; nada más sale
+            de tu equipo.
+          </span>
+        </label>
+      )}
       <PasteSheet
         onRead={(name, check) => {
           setSample(false);
@@ -394,7 +438,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
               setLedger(null);
               setUsingSampleData(true);
             } else {
-              void detectFromTexts(chat.text, stock.text);
+              void detectFromTexts(chat.text, stock.text, readMedia ? media : []);
             }
             onDone();
           }}
@@ -450,13 +494,33 @@ function PasteSheet({ onRead }: { onRead: (name: string, check: FileCheck) => vo
   );
 }
 
+/** "2 audios y 1 foto". */
+function mediaCount(media: MediaFile[]): string {
+  const a = media.filter((m) => m.via === "audio").length;
+  const f = media.length - a;
+  const parts = [a ? plural(a, "audio", "audios") : "", f ? plural(f, "foto", "fotos") : ""];
+  return parts.filter(Boolean).join(" y ");
+}
+
 /** Runs in the background while the source map forms; the X-ray waits on `detecting`. */
-async function detectFromTexts(chatText: string, csvText: string) {
+async function detectFromTexts(chatText: string, csvText: string, media: MediaFile[]) {
   setDetecting(true);
   try {
-    setLedger(
-      await runDetection(chatText, csvText, { classify: (req) => classifyPairs({ data: req }) }),
-    );
+    let chat = chatText;
+    let mediaRun: { sent: number; read: number } | undefined;
+    if (media.length > 0) {
+      const promptHash = await hashPrompt(mediaPrompt);
+      const got = await transcribeAll(media, (f) =>
+        transcribeMedia({ data: { promptId: "media-v1", promptHash, mime: f.mime, base64: f.base64 } }),
+      );
+      chat = applyTranscripts(chatText, got);
+      mediaRun = { sent: media.length, read: got.size };
+      setSources({ chat, stock: csvText });
+    }
+    const ledger = await runDetection(chat, csvText, {
+      classify: (req) => classifyPairs({ data: req }),
+    });
+    setLedger(mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger);
   } catch {
     setLedger({ source: "sample", items: [], fallbackReason: "error" });
   }

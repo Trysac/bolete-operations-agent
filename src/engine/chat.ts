@@ -20,6 +20,8 @@ const MEDIA = [
   /^<attached:.*>$/i,
   /^<media omitted>$/i,
   /^(imagen|audio|video|sticker|gif|documento)\somitid[oa]$/i,
+  /^.+\.[a-z0-9]{2,5} \((archivo adjunto|file attached)\)$/i,
+  /^<adjunto: .+>$/i,
 ];
 const DELETED = [
   /^(🚫\s*)?eliminaste este mensaje\.?$/i,

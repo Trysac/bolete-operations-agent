@@ -39,9 +39,9 @@ export function zipEntries(buf: ArrayBuffer): Map<string, Entry> {
   return out;
 }
 
-/** Inflates one entry to UTF-8 text. Throws "zip_method" for anything but stored or deflate. */
-export async function entryText(e: Entry): Promise<string> {
-  if (e.method === 0) return new TextDecoder("utf-8").decode(e.data);
+/** Inflates one entry to bytes. Throws "zip_method" for anything but stored or deflate. */
+export async function entryBytes(e: Entry): Promise<Uint8Array> {
+  if (e.method === 0) return e.data;
   if (e.method !== 8) throw new Error("zip_method");
   const data = e.data;
   const source = new ReadableStream<BufferSource>({
@@ -50,7 +50,13 @@ export async function entryText(e: Entry): Promise<string> {
       c.close();
     },
   });
-  return await new Response(source.pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  const out = new Response(source.pipeThrough(new DecompressionStream("deflate-raw")));
+  return new Uint8Array(await out.arrayBuffer());
+}
+
+/** Inflates one entry to UTF-8 text. */
+export async function entryText(e: Entry): Promise<string> {
+  return new TextDecoder("utf-8").decode(await entryBytes(e));
 }
 
 const unescapeXml = (s: string) =>

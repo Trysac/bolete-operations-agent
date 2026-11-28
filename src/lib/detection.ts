@@ -21,6 +21,8 @@ export type RunInfo = {
   messages: number;
   rows: number;
   pairs: number;
+  /** R17: voice notes and photos read before detection, when Rosa opted in. */
+  media?: { sent: number; read: number };
 };
 
 export type UiLedger = {

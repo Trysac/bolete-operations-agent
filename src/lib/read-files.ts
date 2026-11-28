@@ -1,8 +1,11 @@
 import { parseChatExport, parseSheetCsv } from "@/engine";
+import { listAttachments, mediaFromZip, type MediaFile } from "@/lib/media";
 import { csvFromXlsx, entryText, zipEntries } from "@/lib/xlsx";
 
 /** What the upload step shows once a file is read in the browser. */
-export type FileCheck = { ok: true; text: string; summary: string } | { ok: false; error: string };
+export type FileCheck =
+  | { ok: true; text: string; summary: string; media?: MediaFile[] }
+  | { ok: false; error: string };
 
 /** "1 producto", "3 productos". */
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -73,7 +76,12 @@ export async function readChatFile(file: File): Promise<FileCheck> {
   if (file.size > CHAT_MAX_BYTES) return { ok: false, error: "El archivo pesa más de 20 MB." };
   if (lower.endsWith(".txt")) return checkChatText(await file.text());
   try {
-    return checkChatText(await textFromZip(await file.arrayBuffer()));
+    const buf = await file.arrayBuffer();
+    const check = checkChatText(await textFromZip(buf));
+    if (!check.ok) return check;
+    // R17: voice notes and photos exported with the chat. Read now, sent only on opt-in.
+    const media = await mediaFromZip(buf, listAttachments(check.text)).catch(() => []);
+    return media.length > 0 ? { ...check, media } : check;
   } catch {
     return {
       ok: false,
