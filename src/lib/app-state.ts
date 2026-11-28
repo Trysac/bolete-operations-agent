@@ -7,9 +7,11 @@ export type DecisionStatus = "pendiente" | "aprobado" | "descartado" | "asignado
 export type AppState = {
   usingSampleData: boolean;
   onboardingCompleted: boolean;
-  files: { chat: string; stock: string };
+  files: { chat: string; stock: string; chatSummary?: string; stockSummary?: string };
   /** Approval state per item key, e.g. "pedido:c-m11-2", "regla:r-bs-2", "inicio:p-1". */
   decisions: Record<string, DecisionStatus>;
+  /** Drafts Rosa edited before approving, by item id. */
+  drafts: Record<string, string>;
   /** Result of the last detection run on the user's files; null means the seeded sample ledger. */
   ledger: UiLedger | null;
   /** Transient: a detection run is in flight. Not persisted. */
@@ -24,6 +26,7 @@ const initial: AppState = {
   onboardingCompleted: false,
   files: { chat: "", stock: "" },
   decisions: {},
+  drafts: {},
   ledger: null,
   detecting: false,
   justOnboarded: false,
@@ -70,8 +73,14 @@ export function setDetecting(value: boolean) {
 }
 /** Store a detection result; sample results also switch the data-source badge. */
 export function setLedger(result: UiLedger | null) {
+  // Item ids repeat across runs (c-m11-2), so decisions and edits on pedidos start fresh.
+  const decisions = Object.fromEntries(
+    Object.entries(state.decisions).filter(([k]) => !k.startsWith("pedido:")),
+  );
   update({
     ledger: result,
+    decisions,
+    drafts: {},
     detecting: false,
     usingSampleData: result === null || result.source === "sample",
   });
@@ -82,8 +91,15 @@ export function markJustOnboarded(value: boolean) {
 export function setDecision(key: string, status: DecisionStatus) {
   update({ decisions: { ...state.decisions, [key]: status } });
 }
+export function setDraft(id: string, text: string) {
+  update({ drafts: { ...state.drafts, [id]: text } });
+}
 export function resetDemo() {
-  if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage unavailable: nothing to clear */
+  }
   state = initial;
   listeners.forEach((l) => l());
 }
@@ -110,6 +126,8 @@ export function useLedger() {
   const live = s.ledger?.source === "live" ? s.ledger : null;
   return {
     items: live ? live.items : seedLedger,
+    more: live?.more ?? [],
+    run: live?.run,
     live: Boolean(live),
     detecting: s.detecting,
     emptyMessage: live?.emptyMessage,

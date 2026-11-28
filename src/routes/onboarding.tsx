@@ -20,6 +20,7 @@ import {
   useAppState,
 } from "@/lib/app-state";
 import { runDetection } from "@/lib/detection";
+import { readChatFile, readSheetFile } from "@/lib/read-files";
 import { classifyPairs } from "@/lib/classify.functions";
 import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
@@ -256,15 +257,13 @@ function LockIcon() {
   );
 }
 
-type Slot = { name: string; error: string; file?: File };
-const FORMAT_ERROR =
-  "No reconozco este formato. Acepto exportaciones de WhatsApp de Android o iPhone en español.";
+type Slot = { name: string; error: string; summary?: string; text?: string; reading?: boolean };
 
 function StepSources({ onDone }: { onDone: () => void }) {
   const [chat, setChat] = useState<Slot>({ name: "", error: "" });
   const [stock, setStock] = useState<Slot>({ name: "", error: "" });
   const [sample, setSample] = useState(false);
-  const ready = Boolean(chat.name && stock.name);
+  const ready = sample || Boolean(chat.text && stock.text);
 
   const useSample = () => {
     setChat({ name: sampleFiles.chat, error: "" });
@@ -272,22 +271,17 @@ function StepSources({ onDone }: { onDone: () => void }) {
     setSample(true);
   };
 
-  const pick = (kind: "chat" | "stock", file: File) => {
-    const lower = file.name.toLowerCase();
+  // Files are read and checked here, in the browser, so problems show before anything runs.
+  const pick = async (kind: "chat" | "stock", file: File) => {
+    const set = kind === "chat" ? setChat : setStock;
     setSample(false);
-    if (kind === "chat") {
-      setChat(
-        lower.endsWith(".txt") || lower.endsWith(".zip")
-          ? { name: file.name, error: "", file }
-          : { name: "", error: FORMAT_ERROR },
-      );
-    } else {
-      setStock(
-        lower.endsWith(".csv")
-          ? { name: file.name, error: "", file }
-          : { name: "", error: FORMAT_ERROR },
-      );
-    }
+    set({ name: file.name, error: "", reading: true });
+    const check = kind === "chat" ? await readChatFile(file) : await readSheetFile(file);
+    set(
+      check.ok
+        ? { name: file.name, error: "", summary: check.summary, text: check.text }
+        : { name: "", error: check.error },
+    );
   };
 
   return (
@@ -300,13 +294,13 @@ function StepSources({ onDone }: { onDone: () => void }) {
           label="Chat de WhatsApp exportado (.txt o .zip)"
           accept=".txt,.zip"
           slot={chat}
-          onFile={(f) => pick("chat", f)}
+          onFile={(f) => void pick("chat", f)}
         />
         <DropZone
           label="Planilla de stock (.csv)"
           accept=".csv"
           slot={stock}
-          onFile={(f) => pick("stock", f)}
+          onFile={(f) => void pick("stock", f)}
         />
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
@@ -334,12 +328,17 @@ function StepSources({ onDone }: { onDone: () => void }) {
           className={primaryBtn}
           disabled={!ready}
           onClick={() => {
-            setLoadedFiles({ chat: chat.name, stock: stock.name });
-            if (sample || !chat.file || !stock.file) {
+            setLoadedFiles({
+              chat: chat.name,
+              stock: stock.name,
+              ...(chat.summary ? { chatSummary: chat.summary } : {}),
+              ...(stock.summary ? { stockSummary: stock.summary } : {}),
+            });
+            if (sample || !chat.text || !stock.text) {
               setLedger(null);
               setUsingSampleData(true);
             } else {
-              void detectFromFiles(chat.file, stock.file);
+              void detectFromTexts(chat.text, stock.text);
             }
             onDone();
           }}
@@ -352,15 +351,9 @@ function StepSources({ onDone }: { onDone: () => void }) {
 }
 
 /** Runs in the background while the source map forms; the X-ray waits on `detecting`. */
-async function detectFromFiles(chatFile: File, stockFile: File) {
+async function detectFromTexts(chatText: string, csvText: string) {
   setDetecting(true);
   try {
-    // A .zip export is not unpacked in the prototype: it falls back to sample data.
-    if (chatFile.name.toLowerCase().endsWith(".zip")) {
-      setLedger({ source: "sample", items: [], fallbackReason: "zip_unsupported" });
-      return;
-    }
-    const [chatText, csvText] = await Promise.all([chatFile.text(), stockFile.text()]);
     setLedger(
       await runDetection(chatText, csvText, { classify: (req) => classifyPairs({ data: req }) }),
     );
@@ -410,8 +403,15 @@ function DropZone({
         }`}
       >
         <span className="text-sm font-medium">{label}</span>
-        {slot.name ? (
-          <span className="font-mono text-xs text-primary">Cargado: {slot.name}</span>
+        {slot.reading ? (
+          <span className="text-xs text-muted-foreground">Leyendo {slot.name}</span>
+        ) : slot.name ? (
+          <>
+            <span className="font-mono text-xs text-primary">Cargado: {slot.name}</span>
+            {slot.summary && (
+              <span className="text-xs text-muted-foreground">Leí {slot.summary}</span>
+            )}
+          </>
         ) : (
           <span className="text-xs text-muted-foreground">
             Arrastra el archivo o haz clic para elegirlo
@@ -452,6 +452,7 @@ function StepMap({ onDone }: { onDone: () => void }) {
 
 function StepSummary() {
   useEffect(() => completeOnboarding(), []);
+  const { files } = useAppState();
   return (
     <section>
       <StepTitle n={4} title="Listo para empezar" />
@@ -459,6 +460,12 @@ function StepSummary() {
         <p className="font-heading text-2xl font-semibold tracking-tight">
           Leí 1 chat y 1 planilla
         </p>
+        {(files.chatSummary || files.stockSummary) && (
+          <ul className="mt-3 flex flex-col gap-1 font-mono text-xs text-muted-foreground">
+            {files.chatSummary && <li>Chat: {files.chatSummary}</li>}
+            {files.stockSummary && <li>Planilla: {files.stockSummary}</li>}
+          </ul>
+        )}
         <p className="mt-2 text-muted-foreground">
           Preparé una primera lectura de tu operación. Cada hallazgo cita su fuente.
         </p>

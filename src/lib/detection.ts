@@ -10,11 +10,28 @@ import promptText from "@/engine/contradiction-v1.md?raw";
 import type { Contradiction } from "@/data/ledger";
 import { toUiItem } from "@/lib/to-ui";
 
+/** How the answer was produced, shown in "Cómo lo revisé". No chat text, no keys. */
+export type RunInfo = {
+  model: string;
+  latencyMs: number;
+  tokensIn: number;
+  tokensOut: number;
+  promptId: string;
+  promptHash: string;
+  messages: number;
+  rows: number;
+  pairs: number;
+};
+
 export type UiLedger = {
   source: "live" | "sample";
+  /** The first three, shown on day one. */
   items: Contradiction[];
+  /** Found but held back so day one stays at three. */
+  more?: Contradiction[];
   emptyMessage?: string;
   fallbackReason?: string;
+  run?: RunInfo;
 };
 
 const sample = (reason: string): UiLedger => ({
@@ -49,9 +66,22 @@ export async function runDetection(
     { promptId: "contradiction-v1", promptHash, timeoutMs: 30_000 },
   );
   if (res.source === "sample") return sample(res.fallbackReason ?? "error");
+  const ui = res.items.map(toUiItem);
   return {
     source: "live",
-    items: res.items.slice(0, res.shown).map(toUiItem),
+    items: ui.slice(0, res.shown),
+    more: ui.slice(res.shown),
     ...(res.emptyMessageEs ? { emptyMessage: res.emptyMessageEs } : {}),
+    run: {
+      model: res.run.model,
+      latencyMs: res.run.latencyMs,
+      tokensIn: res.run.tokensIn,
+      tokensOut: res.run.tokensOut,
+      promptId: res.run.promptId,
+      promptHash: res.run.promptHash,
+      messages: msgs.filter((m) => m.kind === "text").length,
+      rows: rows.length,
+      pairs: pairs.length,
+    },
   };
 }

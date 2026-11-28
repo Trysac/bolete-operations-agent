@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useLedger } from "@/lib/app-state";
+import { useAppState, useLedger } from "@/lib/app-state";
 import { rules } from "@/data/rules";
 import { lateSuppliers, ownerDecisions } from "@/data/inicio";
 import { ActionRow } from "@/components/ActionRow";
@@ -35,6 +35,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function Inicio() {
   const flagged = rules.filter((r) => needsReconfirmation(r));
   const { items: ledger } = useLedger();
+  const { decisions } = useAppState();
+  const open = ledger.filter((i) => (decisions[`pedido:${i.id}`] ?? "pendiente") === "pendiente");
   return (
     <div className="mx-auto max-w-6xl px-10 py-14">
       <nav aria-label="Ruta" className="text-sm text-muted-foreground">
@@ -48,15 +50,31 @@ function Inicio() {
       <div className="mt-10 grid grid-cols-[minmax(0,1fr)_320px] gap-6">
         <div className="flex flex-col gap-6">
           <Group title="Contradicciones de hoy">
-            {ledger.map((item) => (
-              <ActionRow key={item.id} id={item.id} label={item.summary}>
-                <Link to="/pedidos" className="hover:underline">
-                  {item.summary}
+            {open.length === 0 && (
+              <li className="text-sm text-muted-foreground">
+                Ya revisaste todas las contradicciones de hoy.
+              </li>
+            )}
+            {open.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-start justify-between gap-4 rounded-lg px-3 py-2 hover:bg-accent/50"
+              >
+                <div className="min-w-0">
+                  <Link to="/pedidos" className="hover:underline">
+                    {item.summary}
+                  </Link>
+                  <p className="mt-1 font-mono text-xs text-muted-foreground">
+                    Chat · línea {item.chat.line} · Planilla · fila {item.sheet.row}
+                  </p>
+                </div>
+                <Link
+                  to="/pedidos"
+                  className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Revisar
                 </Link>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  Chat · línea {item.chat.line} · Planilla · fila {item.sheet.row}
-                </p>
-              </ActionRow>
+              </li>
             ))}
           </Group>
           <Group title="Proveedores atrasados">

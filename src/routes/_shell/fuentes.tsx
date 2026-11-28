@@ -8,7 +8,10 @@ export const Route = createFileRoute("/_shell/fuentes")({
       { title: "Fuentes · Bolete" },
       { name: "description", content: "Los sistemas y documentos que Bolete lee para responder." },
       { property: "og:title", content: "Fuentes · Bolete" },
-      { property: "og:description", content: "Los sistemas y documentos que Bolete lee para responder." },
+      {
+        property: "og:description",
+        content: "Los sistemas y documentos que Bolete lee para responder.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -19,8 +22,8 @@ export const Route = createFileRoute("/_shell/fuentes")({
 function Fuentes() {
   const { files } = useAppState();
   const rows = [
-    { kind: "Chat de WhatsApp", name: files.chat },
-    { kind: "Planilla de stock", name: files.stock },
+    { kind: "Chat de WhatsApp", name: files.chat, summary: files.chatSummary },
+    { kind: "Planilla de stock", name: files.stock, summary: files.stockSummary },
   ];
   return (
     <section className="mx-auto max-w-5xl px-10 py-14">
@@ -34,10 +37,16 @@ function Fuentes() {
       <h2 className="mt-12 font-heading text-lg font-semibold">Archivos cargados</h2>
       <ul className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface">
         {rows.map((r) => (
-          <li key={r.kind} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-hairline px-6 py-4 last:border-0">
+          <li
+            key={r.kind}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-hairline px-6 py-4 last:border-0"
+          >
             <div className="min-w-0">
               <p className="text-sm font-medium">{r.kind}</p>
-              <p className="truncate font-mono text-xs text-muted-foreground">{r.name || "Sin archivo"}</p>
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                {r.name || "Sin archivo"}
+              </p>
+              {r.summary && <p className="mt-1 text-xs text-muted-foreground">{r.summary}</p>}
             </div>
             <span
               className={`shrink-0 rounded-full px-3 py-1 text-xs ${r.name ? "bg-accent text-primary" : "bg-muted text-muted-foreground"}`}

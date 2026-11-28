@@ -3,7 +3,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { confidenceOptions, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
-import { setDecision, useAppState, useLedger, type DecisionStatus } from "@/lib/app-state";
+import {
+  setDecision,
+  setDraft,
+  useAppState,
+  useLedger,
+  type DecisionStatus,
+} from "@/lib/app-state";
+import { redTierApprover } from "@/lib/report";
 import { isApprovingTooFast } from "@/lib/approval-pace";
 import {
   AlertDialog,
@@ -53,7 +60,7 @@ const statusLabels: Record<Status, string> = {
 };
 
 function Pedidos() {
-  const { decisions } = useAppState();
+  const { decisions, drafts } = useAppState();
   const { items: ledger } = useLedger();
   const [open, setOpen] = useState<string | null>(null);
   const [confirmItem, setConfirmItem] = useState<Contradiction | null>(null);
@@ -61,6 +68,16 @@ function Pedidos() {
   const tooFast = isApprovingTooFast(approvals);
 
   const setItem = (id: string, s: Status) => setDecision(`pedido:${id}`, s);
+
+  const draftOf = (item: Contradiction) => drafts[item.id] ?? item.draft;
+  const copy = async (item: Contradiction) => {
+    try {
+      await navigator.clipboard.writeText(draftOf(item));
+      toast("Borrador copiado. Pégalo en WhatsApp.");
+    } catch {
+      toast("No pude copiar. Selecciona el texto y cópialo a mano.");
+    }
+  };
 
   const approve = (item: Contradiction) => {
     setItem(item.id, "aprobado");
@@ -109,7 +126,7 @@ function Pedidos() {
                     {tierLabels[item.tier]}
                   </span>
                   <span className="font-mono text-xs text-muted-foreground">
-                    {item.id} · {statusLabels[s]}
+                    Chat línea {item.chat.line} · {statusLabels[s]}
                   </span>
                 </div>
                 <p className="mt-4 text-base font-medium leading-relaxed">{item.summary}</p>
@@ -133,12 +150,28 @@ function Pedidos() {
                 )}
                 {s === "pendiente" && expanded && (
                   <div className="mt-4">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Esto es exactamente lo que se enviará
-                    </p>
-                    <blockquote className="mt-2 rounded-lg border-l-2 border-primary bg-background px-4 py-3 text-sm leading-relaxed">
-                      {item.draft}
-                    </blockquote>
+                    <label
+                      htmlFor={`draft-${item.id}`}
+                      className="text-xs font-medium text-muted-foreground"
+                    >
+                      Esto es exactamente lo que se enviará. Puedes editarlo.
+                    </label>
+                    <textarea
+                      id={`draft-${item.id}`}
+                      value={draftOf(item)}
+                      onChange={(e) => setDraft(item.id, e.target.value)}
+                      rows={3}
+                      className="mt-2 block w-full resize-y rounded-lg border-l-2 border-primary bg-background px-4 py-3 text-sm leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    />
+                    {drafts[item.id] !== undefined && drafts[item.id] !== item.draft && (
+                      <button
+                        type="button"
+                        onClick={() => setDraft(item.id, item.draft)}
+                        className="mt-1 text-xs text-muted-foreground underline-offset-4 hover:underline"
+                      >
+                        Volver al borrador de Bolete
+                      </button>
+                    )}
                     <div className="mt-4 flex gap-3">
                       <button
                         type="button"
@@ -159,6 +192,13 @@ function Pedidos() {
                       >
                         Descartar
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => void copy(item)}
+                        className="rounded-lg border border-hairline bg-background px-4 py-2 text-sm font-medium hover:bg-accent"
+                      >
+                        Copiar
+                      </button>
                     </div>
                   </div>
                 )}
@@ -167,6 +207,15 @@ function Pedidos() {
                     <span className="text-muted-foreground">
                       {s === "aprobado" ? "Borrador aprobado." : "Borrador descartado."}
                     </span>
+                    {s === "aprobado" && (
+                      <button
+                        type="button"
+                        onClick={() => void copy(item)}
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        Copiar borrador
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setItem(item.id, "pendiente")}
@@ -205,7 +254,8 @@ function Pedidos() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar aprobación</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción cambia dinero o rutas. También debe aprobar: Finanzas (nota de crédito).
+              Esta acción cambia dinero o rutas. También debe aprobar:{" "}
+              {confirmItem ? redTierApprover(confirmItem.kind) : ""}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

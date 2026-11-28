@@ -1,5 +1,5 @@
 export const lateSuppliers = [
-  { id: "p-1", text: "Aceites del Norte dijo 'llega el jueves' y no hay guía de despacho" },
+  { id: "p-1", text: "Aceites del Valle dijo 'llega el jueves' y no hay guía de despacho" },
   { id: "p-2", text: "Limpiamax entregó parcial sin aviso" },
 ];
 
