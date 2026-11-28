@@ -27,18 +27,22 @@ function hasPhrase(hayTokens: string[], needle: string[]): boolean {
 export function findCandidates(
   msgs: ChatMessage[],
   rows: SheetRow[],
-  opts: { max?: number } = {},
+  /** R26: aliases maps a nickname ("Sur") to a client name in the sheet ("Bodega Sur"). */
+  opts: { max?: number; aliases?: Record<string, string> } = {},
 ): CandidatePair[] {
   const max = opts.max ?? 40;
+  const aliases = Object.entries(opts.aliases ?? {}).filter(([a]) => tokens(a).length > 0);
   const prepared = rows.map((r) => {
     const sig = tokens(r.product).filter((t) => t.length >= 4 && !/\d/.test(t));
-    return {
-      r,
-      sku: tokens(r.sku),
-      sig,
-      need: Math.ceil(sig.length / 2),
-      client: r.client ? tokens(r.client) : [],
-    };
+    const client = r.client ? tokens(r.client) : [];
+    const key = client.join(" ");
+    const names: { toks: string[]; alias?: string }[] = client.length ? [{ toks: client }] : [];
+    for (const [a, target] of aliases) {
+      if (key && tokens(target).join(" ") === key) {
+        names.push({ toks: tokens(a), alias: `${a.trim()} = ${r.client!.trim()}` });
+      }
+    }
+    return { r, sku: tokens(r.sku), sig, need: Math.ceil(sig.length / 2), names };
   });
   const ordered = msgs
     .filter((m) => m.kind === "text")
@@ -47,14 +51,26 @@ export function findCandidates(
   const out: CandidatePair[] = [];
   for (const m of ordered) {
     const toks = tokens(m.text);
-    const alt = new Set(toks.concat(toks.filter((t) => t.endsWith("e")).map((t) => t.slice(0, -1))));
+    const by = tokens(m.author);
+    const alt = new Set(
+      toks.concat(toks.filter((t) => t.endsWith("e")).map((t) => t.slice(0, -1))),
+    );
     for (const p of prepared) {
       let matchedOn: CandidatePair["matchedOn"] | null = null;
+      let alias: string | undefined;
       if (p.sku.join("").length >= 2 && hasPhrase(toks, p.sku)) matchedOn = "sku";
-      else if (p.sig.length > 0 && p.sig.filter((t) => alt.has(t)).length >= p.need) matchedOn = "product";
-      else if (hasPhrase(toks, p.client)) matchedOn = "client";
+      else if (p.sig.length > 0 && p.sig.filter((t) => alt.has(t)).length >= p.need)
+        matchedOn = "product";
+      else {
+        // The text names the client, or the author is the client (by name or alias).
+        const hit = p.names.find((n) => hasPhrase(toks, n.toks) || hasPhrase(by, n.toks));
+        if (hit) {
+          matchedOn = "client";
+          alias = hit.alias;
+        }
+      }
       if (matchedOn) {
-        out.push({ messageId: m.id, rowNo: p.r.rowNo, matchedOn });
+        out.push({ messageId: m.id, rowNo: p.r.rowNo, matchedOn, ...(alias ? { alias } : {}) });
         if (out.length >= max) return out;
       }
     }

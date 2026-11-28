@@ -4,7 +4,7 @@ import { runDetection, type RunInfo } from "@/lib/detection";
 import { applyTranscripts, mediaRunInfo, transcribeAll, type MediaFile } from "@/lib/media";
 import { transcribeMedia } from "@/lib/media.functions";
 import { classifyPairs } from "@/lib/classify.functions";
-import { setDetecting, setLedger, setSources } from "@/lib/app-state";
+import { getAppState, setDetecting, setLedger, setSources } from "@/lib/app-state";
 
 /**
  * One review: read voice notes and photos (when sent), then find contradictions. Used by
@@ -33,9 +33,12 @@ export async function runReview(
       mediaRun = mediaRunInfo(media.length, got, Date.now() - t0);
     }
     setSources({ chat, stock: csvText });
-    const ledger = await runDetection(chat, csvText, {
-      classify: (req) => classifyPairs({ data: req }),
-    });
+    const ledger = await runDetection(
+      chat,
+      csvText,
+      { classify: (req) => classifyPairs({ data: req }) },
+      { aliases: getAppState().aliases },
+    );
     setLedger(
       mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger,
     );

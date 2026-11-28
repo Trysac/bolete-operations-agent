@@ -28,6 +28,8 @@ export type AppState = {
   dismissed: string[];
   /** R24: Ask Bolete calls since the last review. */
   askSpend: AskSpend | null;
+  /** R26: client nicknames, e.g. { Sur: "Bodega Sur" }; kept across reviews. */
+  aliases: Record<string, string>;
   /** R25: the Google Sheets link the sheet was read from, to read it again. */
   sheetLink: string | null;
   /** Transient: a detection run is in flight. Not persisted. */
@@ -49,6 +51,7 @@ const initial: AppState = {
   sources: null,
   dismissed: [],
   askSpend: null,
+  aliases: {},
   sheetLink: null,
   detecting: false,
   justOnboarded: false,
@@ -140,6 +143,16 @@ export function addAskSpend(u: { tokensIn: number; tokensOut: number; latencyMs:
       calls: a.calls + 1,
     },
   });
+}
+export function addAlias(alias: string, client: string) {
+  const a = alias.trim();
+  const c = client.trim();
+  if (!a || !c) return;
+  update({ aliases: { ...state.aliases, [a]: c } });
+}
+export function removeAlias(alias: string) {
+  const { [alias]: _gone, ...rest } = state.aliases;
+  update({ aliases: rest });
 }
 export function setSheetLink(link: string | null) {
   update({ sheetLink: link });

@@ -24,6 +24,8 @@ export interface CandidatePair {
   messageId: string;
   rowNo: number;
   matchedOn: "sku" | "product" | "client";
+  /** R26: the alias that made this match, e.g. "Sur = Bodega Sur". */
+  alias?: string;
 }
 
 export type ContradictionKind = "stock_short" | "date_conflict" | "qty_mismatch" | "other";
@@ -57,6 +59,7 @@ export interface ClassifyRequest {
     messageId: string;
     rowNo: number;
     matchedOn: CandidatePair["matchedOn"];
+    alias?: string;
     chat: { author: string; ts: string; text: string };
     row: Record<string, string>;
   }[];

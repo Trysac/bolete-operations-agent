@@ -24,6 +24,7 @@ import { formatUsd, reviewSpend } from "@/lib/pricing";
 import { runReview } from "@/lib/review";
 import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { AskBolete } from "@/components/AskBolete";
+import { ClientAliases } from "@/components/ClientAliases";
 
 export const Route = createFileRoute("/_shell/radiografia")({
   head: () => ({
@@ -131,6 +132,7 @@ function Radiografia() {
       <SinceLast />
       <OpenPromises />
       <AskBolete />
+      <ClientAliases />
       {run && (
         <details className="mt-10 rounded-xl border border-hairline bg-surface px-6 py-4 text-sm">
           <summary className="cursor-pointer font-medium">Cómo lo revisé</summary>

@@ -84,6 +84,7 @@ export async function detectContradictions(
           messageId: p.messageId,
           rowNo: p.rowNo,
           matchedOn: p.matchedOn,
+          ...(p.alias ? { alias: p.alias } : {}),
           chat: { author: m.author, ts: m.ts, text: m.text },
           row: r.raw,
         },
@@ -133,7 +134,13 @@ export async function detectContradictions(
       id: `c-${c.messageId}-${c.rowNo}`,
       kind: c.kind,
       summaryEs: c.summaryEs,
-      chat: { messageId: m.id, lineNo: m.lineNo, quote: m.text.slice(0, QUOTE_MAX), author: m.author, ts: m.ts },
+      chat: {
+        messageId: m.id,
+        lineNo: m.lineNo,
+        quote: m.text.slice(0, QUOTE_MAX),
+        author: m.author,
+        ts: m.ts,
+      },
       sheet: { rowNo: r.rowNo, columns: r.raw },
       confidence: c.confidence,
       missing: c.missing,
@@ -144,7 +151,12 @@ export async function detectContradictions(
   }
 
   const run = buildRunRecord({ promptId, promptHash, source: "live", usage: res.usage, startedAt });
-  const result: LedgerResult = { source: "live", items, shown: Math.min(MAX_SHOWN, items.length), run };
+  const result: LedgerResult = {
+    source: "live",
+    items,
+    shown: Math.min(MAX_SHOWN, items.length),
+    run,
+  };
   if (items.length === 0) result.emptyMessageEs = EMPTY_MESSAGE_ES;
   return result;
 }

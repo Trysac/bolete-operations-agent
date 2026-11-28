@@ -56,6 +56,7 @@ export async function runDetection(
   chatText: string,
   csvText: string,
   llm: LlmPort,
+  opts: { aliases?: Record<string, string> } = {},
 ): Promise<UiLedger> {
   let msgs, rows;
   try {
@@ -66,7 +67,7 @@ export async function runDetection(
   }
   if (msgs.length === 0 || rows.length === 0) return sample("unreadable_files");
 
-  const pairs = findCandidates(msgs, rows);
+  const pairs = findCandidates(msgs, rows, { aliases: opts.aliases ?? {} });
   const promptHash = await hashPrompt(promptText);
   const res = await detectContradictions(
     pairs,
