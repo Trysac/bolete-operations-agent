@@ -10,7 +10,17 @@ import {
   sampleFiles,
 } from "@/data/onboarding";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
-import { completeOnboarding, markJustOnboarded, setLoadedFiles, setUsingSampleData, useAppState } from "@/lib/app-state";
+import {
+  completeOnboarding,
+  markJustOnboarded,
+  setDetecting,
+  setLedger,
+  setLoadedFiles,
+  setUsingSampleData,
+  useAppState,
+} from "@/lib/app-state";
+import { runDetection } from "@/lib/detection";
+import { classifyPairs } from "@/lib/classify.functions";
 import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
 
@@ -20,7 +30,10 @@ export const Route = createFileRoute("/onboarding")({
       { title: "Bienvenida · Bolete" },
       { name: "description", content: "Conoce a Bolete, el agente de operaciones de Mycelium AI." },
       { property: "og:title", content: "Bienvenida · Bolete" },
-      { property: "og:description", content: "Conoce a Bolete, el agente de operaciones de Mycelium AI." },
+      {
+        property: "og:description",
+        content: "Conoce a Bolete, el agente de operaciones de Mycelium AI.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -72,15 +85,23 @@ function Progress({ step }: { step: number }) {
   return (
     <ol className="flex items-center gap-6" aria-label="Progreso">
       {onboardingStepLabels.map((label, i) => (
-        <li key={label} className="flex items-center gap-2" aria-current={i === step ? "step" : undefined}>
+        <li
+          key={label}
+          className="flex items-center gap-2"
+          aria-current={i === step ? "step" : undefined}
+        >
           <span
             className={`flex size-6 items-center justify-center rounded-full font-mono text-[11px] ${
-              i <= step ? "bg-primary text-primary-foreground" : "border border-hairline text-muted-foreground"
+              i <= step
+                ? "bg-primary text-primary-foreground"
+                : "border border-hairline text-muted-foreground"
             }`}
           >
             {i + 1}
           </span>
-          <span className={`text-sm ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+          <span
+            className={`text-sm ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}
+          >
             {label}
           </span>
         </li>
@@ -89,7 +110,15 @@ function Progress({ step }: { step: number }) {
   );
 }
 
-function StepTitle({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+function StepTitle({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="mb-8">
       <p className="font-mono text-xs text-muted-foreground">Paso {n} de 4</p>
@@ -213,14 +242,21 @@ function StepQuestions({ onDone }: { onDone: () => void }) {
 
 function LockIcon() {
   return (
-    <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.5" aria-label="Cerrado">
+    <svg
+      viewBox="0 0 16 16"
+      className="size-3"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-label="Cerrado"
+    >
       <rect x="3" y="7" width="10" height="7" rx="1.5" />
       <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
     </svg>
   );
 }
 
-type Slot = { name: string; error: string };
+type Slot = { name: string; error: string; file?: File };
 const FORMAT_ERROR =
   "No reconozco este formato. Acepto exportaciones de WhatsApp de Android o iPhone en español.";
 
@@ -240,9 +276,17 @@ function StepSources({ onDone }: { onDone: () => void }) {
     const lower = file.name.toLowerCase();
     setSample(false);
     if (kind === "chat") {
-      setChat(lower.endsWith(".txt") || lower.endsWith(".zip") ? { name: file.name, error: "" } : { name: "", error: FORMAT_ERROR });
+      setChat(
+        lower.endsWith(".txt") || lower.endsWith(".zip")
+          ? { name: file.name, error: "", file }
+          : { name: "", error: FORMAT_ERROR },
+      );
     } else {
-      setStock(lower.endsWith(".csv") ? { name: file.name, error: "" } : { name: "", error: FORMAT_ERROR });
+      setStock(
+        lower.endsWith(".csv")
+          ? { name: file.name, error: "", file }
+          : { name: "", error: FORMAT_ERROR },
+      );
     }
   };
 
@@ -258,7 +302,12 @@ function StepSources({ onDone }: { onDone: () => void }) {
           slot={chat}
           onFile={(f) => pick("chat", f)}
         />
-        <DropZone label="Planilla de stock (.csv)" accept=".csv" slot={stock} onFile={(f) => pick("stock", f)} />
+        <DropZone
+          label="Planilla de stock (.csv)"
+          accept=".csv"
+          slot={stock}
+          onFile={(f) => pick("stock", f)}
+        />
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
         En WhatsApp: abre el chat, menú, Más, Exportar chat, Sin archivos
@@ -285,8 +334,13 @@ function StepSources({ onDone }: { onDone: () => void }) {
           className={primaryBtn}
           disabled={!ready}
           onClick={() => {
-            setUsingSampleData(sample);
             setLoadedFiles({ chat: chat.name, stock: stock.name });
+            if (sample || !chat.file || !stock.file) {
+              setLedger(null);
+              setUsingSampleData(true);
+            } else {
+              void detectFromFiles(chat.file, stock.file);
+            }
             onDone();
           }}
         >
@@ -295,6 +349,24 @@ function StepSources({ onDone }: { onDone: () => void }) {
       </div>
     </section>
   );
+}
+
+/** Runs in the background while the source map forms; the X-ray waits on `detecting`. */
+async function detectFromFiles(chatFile: File, stockFile: File) {
+  setDetecting(true);
+  try {
+    // A .zip export is not unpacked in the prototype: it falls back to sample data.
+    if (chatFile.name.toLowerCase().endsWith(".zip")) {
+      setLedger({ source: "sample", items: [], fallbackReason: "zip_unsupported" });
+      return;
+    }
+    const [chatText, csvText] = await Promise.all([chatFile.text(), stockFile.text()]);
+    setLedger(
+      await runDetection(chatText, csvText, { classify: (req) => classifyPairs({ data: req }) }),
+    );
+  } catch {
+    setLedger({ source: "sample", items: [], fallbackReason: "error" });
+  }
 }
 
 function DropZone({
@@ -330,16 +402,28 @@ function DropZone({
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center transition-colors ${
-          slot.name ? "border-primary bg-accent" : over ? "border-primary bg-surface" : "border-hairline bg-surface hover:bg-accent"
+          slot.name
+            ? "border-primary bg-accent"
+            : over
+              ? "border-primary bg-surface"
+              : "border-hairline bg-surface hover:bg-accent"
         }`}
       >
         <span className="text-sm font-medium">{label}</span>
         {slot.name ? (
           <span className="font-mono text-xs text-primary">Cargado: {slot.name}</span>
         ) : (
-          <span className="text-xs text-muted-foreground">Arrastra el archivo o haz clic para elegirlo</span>
+          <span className="text-xs text-muted-foreground">
+            Arrastra el archivo o haz clic para elegirlo
+          </span>
         )}
-        <input type="file" accept={accept} className="sr-only" onChange={onChange} aria-label={label} />
+        <input
+          type="file"
+          accept={accept}
+          className="sr-only"
+          onChange={onChange}
+          aria-label={label}
+        />
       </label>
       {slot.error && (
         <p role="alert" className="mt-2 text-sm text-destructive">
@@ -372,11 +456,17 @@ function StepSummary() {
     <section>
       <StepTitle n={4} title="Listo para empezar" />
       <div className="rounded-xl border border-hairline bg-surface p-10">
-        <p className="font-heading text-2xl font-semibold tracking-tight">Leí 1 chat y 1 planilla</p>
+        <p className="font-heading text-2xl font-semibold tracking-tight">
+          Leí 1 chat y 1 planilla
+        </p>
         <p className="mt-2 text-muted-foreground">
           Preparé una primera lectura de tu operación. Cada hallazgo cita su fuente.
         </p>
-        <Link to="/radiografia" onClick={() => markJustOnboarded(true)} className={`${primaryBtn} mt-8 inline-block`}>
+        <Link
+          to="/radiografia"
+          onClick={() => markJustOnboarded(true)}
+          className={`${primaryBtn} mt-8 inline-block`}
+        >
           Ver mi radiografía del día uno
         </Link>
       </div>

@@ -1,7 +1,7 @@
 import type { Contradiction, SheetRow } from "@/data/ledger";
 
 function Highlight({ text, value }: { text: string; value: string }) {
-  const i = text.indexOf(value);
+  const i = value ? text.indexOf(value) : -1;
   if (i < 0) return <>{text}</>;
   return (
     <>
@@ -12,7 +12,14 @@ function Highlight({ text, value }: { text: string; value: string }) {
   );
 }
 
-const columns: (keyof SheetRow)[] = ["sku", "producto", "stock", "cliente", "pedido", "fecha_entrega"];
+const columns: (keyof SheetRow)[] = [
+  "sku",
+  "producto",
+  "stock",
+  "cliente",
+  "pedido",
+  "fecha_entrega",
+];
 
 export function Citations({ item }: { item: Contradiction }) {
   return (
@@ -34,7 +41,9 @@ export function Citations({ item }: { item: Contradiction }) {
                 <th className="py-1 pr-3 font-normal text-muted-foreground">{c}</th>
                 <td className="py-1">
                   {c === item.conflict.sheetField ? (
-                    <mark className="rounded-sm bg-signal px-0.5 text-foreground">{String(item.sheet[c])}</mark>
+                    <mark className="rounded-sm bg-signal px-0.5 text-foreground">
+                      {String(item.sheet[c])}
+                    </mark>
                   ) : (
                     String(item.sheet[c])
                   )}
@@ -53,7 +62,10 @@ export function MissingTags({ missing }: { missing: string[] }) {
   return (
     <div className="flex flex-wrap gap-2">
       {missing.map((m) => (
-        <span key={m} className="rounded-md border border-hairline bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
+        <span
+          key={m}
+          className="rounded-md border border-hairline bg-muted px-2 py-1 font-mono text-xs text-muted-foreground"
+        >
           [FALTA: {m}]
         </span>
       ))}

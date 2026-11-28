@@ -1,17 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ledger } from "@/data/ledger";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
 import { useEffect, useState } from "react";
-import { markJustOnboarded, useAppState } from "@/lib/app-state";
+import { markJustOnboarded, useAppState, useLedger } from "@/lib/app-state";
 import { SourceMap } from "@/components/SourceMap";
 
 export const Route = createFileRoute("/_shell/radiografia")({
   head: () => ({
     meta: [
       { title: "Radiografía del día uno · Bolete" },
-      { name: "description", content: "Las contradicciones que Bolete encontró en tus datos al conectarse." },
+      {
+        name: "description",
+        content: "Las contradicciones que Bolete encontró en tus datos al conectarse.",
+      },
       { property: "og:title", content: "Radiografía del día uno · Bolete" },
-      { property: "og:description", content: "Las contradicciones que Bolete encontró en tus datos al conectarse." },
+      {
+        property: "og:description",
+        content: "Las contradicciones que Bolete encontró en tus datos al conectarse.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -21,6 +26,7 @@ export const Route = createFileRoute("/_shell/radiografia")({
 
 function Radiografia() {
   const { justOnboarded } = useAppState();
+  const { items: ledger, detecting, emptyMessage, fellBack } = useLedger();
   const [forming, setForming] = useState(justOnboarded);
   if (justOnboarded && !forming) setForming(true);
 
@@ -32,10 +38,12 @@ function Radiografia() {
     return () => window.clearTimeout(t);
   }, [forming]);
 
-  if (forming) {
+  if (forming || detecting) {
     return (
       <section className="mx-auto max-w-5xl px-10 py-14" aria-live="polite">
-        <p className="text-sm text-muted-foreground">Conectando tus fuentes</p>
+        <p className="text-sm text-muted-foreground">
+          {detecting ? "Bolete está leyendo tus archivos" : "Conectando tus fuentes"}
+        </p>
         <div className="mt-6 animate-fade-out-late">
           <SourceMap fast />
         </div>
@@ -49,8 +57,15 @@ function Radiografia() {
         <p className="text-sm text-muted-foreground">Radiografía del día uno</p>
       </div>
       <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">
-        Antes de que preguntes, encontré 3 contradicciones en tus datos
+        {ledger.length === 0
+          ? (emptyMessage ?? "No encontré contradicciones entre este chat y esta planilla")
+          : `Antes de que preguntes, encontré ${ledger.length} ${ledger.length === 1 ? "contradicción" : "contradicciones"} en tus datos`}
       </h1>
+      {fellBack && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          No pude revisar tus archivos esta vez. Te muestro datos de ejemplo.
+        </p>
+      )}
       <ol className="mt-10 flex flex-col gap-6">
         {ledger.map((item, i) => (
           <li
@@ -58,7 +73,9 @@ function Radiografia() {
             className="animate-fade-up rounded-xl border border-hairline bg-surface p-6"
             style={{ animationDelay: `${0.2 + i * 0.5}s` }}
           >
-            <p className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</p>
+            <p className="font-mono text-xs text-muted-foreground">
+              {String(i + 1).padStart(2, "0")}
+            </p>
             <p className="mt-2 text-base font-medium leading-relaxed">{item.summary}</p>
             <div className="mt-5">
               <Citations item={item} />

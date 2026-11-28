@@ -1,9 +1,8 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { currentUser, navItems } from "@/data/organization";
 import { PrinciplesFooter } from "@/components/PrinciplesFooter";
-import { resetDemo, useAppState } from "@/lib/app-state";
+import { resetDemo, useAppState, useLedger } from "@/lib/app-state";
 import { SourceLabel } from "@/components/SourceLabel";
-import { ledger } from "@/data/ledger";
 import { countPending } from "@/lib/pending";
 
 export const Route = createFileRoute("/_shell")({
@@ -13,7 +12,12 @@ export const Route = createFileRoute("/_shell")({
 function ShellLayout() {
   const { usingSampleData, decisions } = useAppState();
   const navigate = useNavigate();
-  const pending = countPending(ledger.map((l) => l.id), decisions, "pedido:");
+  const { items: ledger } = useLedger();
+  const pending = countPending(
+    ledger.map((l) => l.id),
+    decisions,
+    "pedido:",
+  );
   return (
     <div className="flex min-h-screen w-full">
       <aside className="flex w-64 shrink-0 flex-col border-r border-hairline bg-surface px-5 py-7">
@@ -60,7 +64,8 @@ function ShellLayout() {
         <header className="flex h-16 items-center justify-end gap-4 border-b border-hairline px-10">
           <SourceLabel sample={usingSampleData} />
           <span className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{currentUser.name}</span> · {currentUser.role} · {currentUser.company}
+            <span className="font-medium text-foreground">{currentUser.name}</span> ·{" "}
+            {currentUser.role} · {currentUser.company}
           </span>
         </header>
         <main className="flex-1">

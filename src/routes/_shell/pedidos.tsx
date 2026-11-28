@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { confidenceOptions, ledger, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
+import { confidenceOptions, tierLabels, type Contradiction, type Tier } from "@/data/ledger";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
-import { setDecision, useAppState, type DecisionStatus } from "@/lib/app-state";
+import { setDecision, useAppState, useLedger, type DecisionStatus } from "@/lib/app-state";
 import { isApprovingTooFast } from "@/lib/approval-pace";
 import {
   AlertDialog,
@@ -20,9 +20,15 @@ export const Route = createFileRoute("/_shell/pedidos")({
   head: () => ({
     meta: [
       { title: "Pedidos en riesgo · Bolete" },
-      { name: "description", content: "Qué pedidos de hoy están en riesgo y por qué, con sus fuentes." },
+      {
+        name: "description",
+        content: "Qué pedidos de hoy están en riesgo y por qué, con sus fuentes.",
+      },
       { property: "og:title", content: "Pedidos en riesgo · Bolete" },
-      { property: "og:description", content: "Qué pedidos de hoy están en riesgo y por qué, con sus fuentes." },
+      {
+        property: "og:description",
+        content: "Qué pedidos de hoy están en riesgo y por qué, con sus fuentes.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,6 +54,7 @@ const statusLabels: Record<Status, string> = {
 
 function Pedidos() {
   const { decisions } = useAppState();
+  const { items: ledger } = useLedger();
   const [open, setOpen] = useState<string | null>(null);
   const [confirmItem, setConfirmItem] = useState<Contradiction | null>(null);
   const [approvals, setApprovals] = useState<number[]>([]);
@@ -76,7 +83,10 @@ function Pedidos() {
       </h1>
 
       {tooFast && (
-        <p role="status" className="mt-6 rounded-xl border border-hairline bg-surface px-5 py-3 text-sm">
+        <p
+          role="status"
+          className="mt-6 rounded-xl border border-hairline bg-surface px-5 py-3 text-sm"
+        >
           Estás aprobando muy rápido. Revisa cada borrador.
         </p>
       )}
@@ -86,10 +96,16 @@ function Pedidos() {
           const s = decisions[`pedido:${item.id}`] ?? "pendiente";
           const expanded = open === item.id;
           return (
-            <li key={item.id} className="rounded-xl border border-hairline bg-surface" aria-label={item.summary}>
+            <li
+              key={item.id}
+              className="rounded-xl border border-hairline bg-surface"
+              aria-label={item.summary}
+            >
               <div className="p-6">
                 <div className="flex items-center justify-between gap-4">
-                  <span className={`rounded-full border px-3 py-1 text-xs font-medium ${tierStyles[item.tier]}`}>
+                  <span
+                    className={`rounded-full border px-3 py-1 text-xs font-medium ${tierStyles[item.tier]}`}
+                  >
                     {tierLabels[item.tier]}
                   </span>
                   <span className="font-mono text-xs text-muted-foreground">
@@ -117,14 +133,18 @@ function Pedidos() {
                 )}
                 {s === "pendiente" && expanded && (
                   <div className="mt-4">
-                    <p className="text-xs font-medium text-muted-foreground">Esto es exactamente lo que se enviará</p>
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Esto es exactamente lo que se enviará
+                    </p>
                     <blockquote className="mt-2 rounded-lg border-l-2 border-primary bg-background px-4 py-3 text-sm leading-relaxed">
                       {item.draft}
                     </blockquote>
                     <div className="mt-4 flex gap-3">
                       <button
                         type="button"
-                        onClick={() => (item.tier === "rojo" ? setConfirmItem(item) : approve(item))}
+                        onClick={() =>
+                          item.tier === "rojo" ? setConfirmItem(item) : approve(item)
+                        }
                         className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                       >
                         Aprobar borrador
