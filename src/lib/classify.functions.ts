@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { hashPrompt, type ClassifyRequest, type ClassifyResponse } from "@/engine";
 import promptText from "@/engine/contradiction-v1.md?raw";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.8-flash";
 const TIMEOUT_MS = 20_000;
 
 function isRequest(x: unknown): x is ClassifyRequest {
