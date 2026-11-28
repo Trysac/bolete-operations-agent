@@ -12,6 +12,7 @@ import {
 } from "@/lib/app-state";
 import { formatSoles, moneyAtRisk, totalAtRisk } from "@/lib/money";
 import { restockForItem } from "@/lib/restock";
+import { DigestButton } from "@/components/DigestButton";
 import { AlsoSeen } from "@/components/AlsoSeen";
 import { SourceMap } from "@/components/SourceMap";
 import { buildReport, fallbackText } from "@/lib/report";
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/_shell/radiografia")({
 
 function Radiografia() {
   const { justOnboarded, ledger: result, askSpend } = useAppState();
-  const { items: ledger, more, hidden, run, detecting, emptyMessage, fellBack } = useLedger();
+  const { items: ledger, more, hidden, run, detecting, emptyMessage, fellBack, live } = useLedger();
   const { stock } = useSources();
   const all = [...ledger, ...more];
   const dated = all.filter((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.sheet.fecha_entrega ?? "")).length;
@@ -228,6 +229,7 @@ function Radiografia() {
         >
           Descargar informe
         </button>
+        <DigestButton items={ledger} live={live} />
         <Link
           to="/pedidos"
           className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
