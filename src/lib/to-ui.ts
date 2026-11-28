@@ -5,6 +5,8 @@ const FIELD_BY_KIND: Record<EngineItem["kind"], keyof SheetRow> = {
   stock_short: "stock",
   qty_mismatch: "pedido",
   date_conflict: "fecha_entrega",
+  price_mismatch: "precio",
+  address_mismatch: "direccion",
   other: "pedido",
 };
 
@@ -13,6 +15,9 @@ const CONFIDENCE: Record<EngineItem["confidence"], Confidence> = {
   supuesto: "supuesto",
   no_pude_revisar: "no_revisado",
 };
+
+const ADDRESS_PHRASE =
+  /\b(av\.?|avenida|jr\.?|jir[óo]n|calle|ca\.?|psje\.?|pasaje|mz\.?|urb\.?)\s+[^,.;]+/i;
 
 const DATE_PHRASE =
   /(antes del?\s+|para el\s+|el\s+)?(lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|ma[ñn]ana|hoy|\d{1,2}\/\d{1,2}(\/\d{2,4})?)/i;
@@ -43,11 +48,14 @@ export function chatConflictValue(
   sheetValue: string,
 ): string {
   if (field === "fecha_entrega") return DATE_PHRASE.exec(quote)?.[0] ?? "";
+  if (field === "direccion") return ADDRESS_PHRASE.exec(quote)?.[0].trim() ?? "";
+  const sheetNumber = Number(sheetValue.replace(",", "."));
   for (const m of quote.matchAll(/\d+(?:[.,]\d+)?/g)) {
     const raw = m[0];
     const next = quote.slice((m.index ?? 0) + raw.length);
     if (/^\s*(ml|kg|g|l|lt)\b/i.test(next)) continue; // product size, not a quantity
-    if (raw !== sheetValue) return raw;
+    // "8.50" in the chat is the same price as 8.5 in the sheet.
+    if (raw !== sheetValue && Number(raw.replace(",", ".")) !== sheetNumber) return raw;
   }
   return "";
 }
@@ -69,8 +77,10 @@ export function toUiItem(c: EngineItem): Contradiction {
   if (precio && Number.isFinite(Number(precio.replace(",", ".")))) sheet.precio = toNumber(precio);
   const telefono = col(k, "telefono", "teléfono", "celular", "phone");
   if (telefono) sheet.telefono = telefono;
+  const direccion = col(k, "direccion", "dirección", "address");
+  if (direccion) sheet.direccion = direccion;
   const sheetField = FIELD_BY_KIND[c.kind];
-  const sheetValue = String(sheet[sheetField]);
+  const sheetValue = String(sheet[sheetField] ?? "");
   return {
     id: c.id,
     kind: c.kind === "other" ? "qty_mismatch" : c.kind,

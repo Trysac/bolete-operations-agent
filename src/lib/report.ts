@@ -18,6 +18,8 @@ export function fallbackText(reason: string | undefined): string {
 export function redTierApprover(kind: Contradiction["kind"]): string {
   if (kind === "date_conflict") return "Despacho (cambio de ruta o fecha)";
   if (kind === "qty_mismatch") return "Ventas (cambio de cantidad facturada)";
+  if (kind === "price_mismatch") return "Ventas (cambio de precio facturado)";
+  if (kind === "address_mismatch") return "Despacho (cambio de dirección de entrega)";
   return "Finanzas (nota de crédito)";
 }
 

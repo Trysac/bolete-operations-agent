@@ -6,7 +6,7 @@ import {
   parseSheetCsv,
   type LlmPort,
 } from "@/engine";
-import promptText from "@/engine/contradiction-v1.md?raw";
+import { CONTRADICTION_PROMPTS, promptIdForHeader } from "@/lib/prompts";
 import type { Contradiction } from "@/data/ledger";
 import { toUiItem } from "@/lib/to-ui";
 
@@ -68,14 +68,16 @@ export async function runDetection(
   if (msgs.length === 0 || rows.length === 0) return sample("unreadable_files");
 
   const pairs = findCandidates(msgs, rows, { aliases: opts.aliases ?? {} });
-  const promptHash = await hashPrompt(promptText);
+  // R27: v2 also reports price and address when the sheet has those columns.
+  const promptId = promptIdForHeader(Object.keys(rows[0]!.raw));
+  const promptHash = await hashPrompt(CONTRADICTION_PROMPTS[promptId]);
   const res = await detectContradictions(
     pairs,
     msgs,
     rows,
     llm,
     { items: [] },
-    { promptId: "contradiction-v1", promptHash, timeoutMs: 30_000 },
+    { promptId, promptHash, timeoutMs: 30_000 },
   );
   if (res.source === "sample") return sample(res.fallbackReason ?? "error");
   const ui = res.items.map(toUiItem);

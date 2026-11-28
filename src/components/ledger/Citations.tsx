@@ -36,16 +36,21 @@ export function Citations({ item }: { item: Contradiction }) {
         <p className="text-muted-foreground">Planilla · fila {item.sheet.row}</p>
         <table className="mt-3 w-full border-collapse text-left">
           <tbody>
-            {columns.map((c) => (
+            {[
+              ...columns,
+              ...(["precio", "direccion"] as const).filter(
+                (c) => item.sheet[c] !== undefined || c === item.conflict.sheetField,
+              ),
+            ].map((c) => (
               <tr key={c} className="border-b border-hairline last:border-0">
                 <th className="py-1 pr-3 font-normal text-muted-foreground">{c}</th>
                 <td className="py-1">
                   {c === item.conflict.sheetField ? (
                     <mark className="rounded-sm bg-signal px-0.5 text-foreground">
-                      {String(item.sheet[c])}
+                      {String(item.sheet[c] ?? "")}
                     </mark>
                   ) : (
-                    String(item.sheet[c])
+                    String(item.sheet[c] ?? "")
                   )}
                 </td>
               </tr>

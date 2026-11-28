@@ -28,7 +28,13 @@ export interface CandidatePair {
   alias?: string;
 }
 
-export type ContradictionKind = "stock_short" | "date_conflict" | "qty_mismatch" | "other";
+export type ContradictionKind =
+  | "stock_short"
+  | "date_conflict"
+  | "qty_mismatch"
+  | "price_mismatch"
+  | "address_mismatch"
+  | "other";
 export type Confidence = "verificado" | "supuesto" | "no_pude_revisar";
 export type Tier = "gris" | "azul" | "rojo";
 

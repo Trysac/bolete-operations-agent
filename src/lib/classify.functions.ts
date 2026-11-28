@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { hashPrompt, type ClassifyRequest, type ClassifyResponse } from "@/engine";
-import promptText from "@/engine/contradiction-v1.md?raw";
+import { contradictionPrompt } from "@/lib/prompts";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const TIMEOUT_MS = 28_000;
@@ -26,7 +26,10 @@ export const classifyPairs = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ClassifyResponse> => {
     const apiKey = process.env["GEMINI_API_KEY"];
     if (!apiKey) throw new Error("missing_key");
-    if (data.promptHash !== (await hashPrompt(promptText))) throw new Error("prompt_mismatch");
+    const promptText = contradictionPrompt(data.promptId);
+    if (!promptText || data.promptHash !== (await hashPrompt(promptText))) {
+      throw new Error("prompt_mismatch");
+    }
 
     const model = process.env["GEMINI_MODEL"] || DEFAULT_MODEL;
     const t0 = Date.now();

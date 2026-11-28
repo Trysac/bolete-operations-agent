@@ -17,6 +17,15 @@ export function moneyAtRisk(item: Contradiction): number | null {
     }
     case "date_conflict":
       return pedido * price;
+    case "price_mismatch": {
+      // R27: |chat price - sheet price| x ordered.
+      const chat = Number(item.conflict.chat.replace(",", "."));
+      return Number.isFinite(chat) && item.conflict.chat !== ""
+        ? Math.abs(chat - price) * pedido
+        : null;
+    }
+    case "address_mismatch":
+      return null;
   }
 }
 
