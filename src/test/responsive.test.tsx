@@ -61,4 +61,42 @@ describe("responsive and keyboard (T35, R38)", () => {
     await act(async () => root.unmount());
     el.remove();
   });
+
+  const mount = async (path: string) => {
+    const history = createMemoryHistory({ initialEntries: [path] });
+    const router = createRouter({
+      routeTree,
+      history,
+      context: { queryClient: new QueryClient() },
+    });
+    await router.load();
+    const el = document.createElement("div");
+    document.body.append(el);
+    const root = createRoot(el);
+    await act(async () => root.render(createElement(RouterProvider, { router })));
+    return {
+      el,
+      done: async () => {
+        await act(async () => root.unmount());
+        el.remove();
+      },
+    };
+  };
+
+  it("lets the onboarding header wrap and hides step names on a phone", async () => {
+    const { el, done } = await mount("/onboarding");
+    const header = el.querySelector("header")!;
+    expect(header.className).toContain("flex-wrap");
+    expect(header.children[1]!.className).toContain("flex-wrap");
+    const names = [...el.querySelectorAll('ol[aria-label="Progreso"] li > span:last-child')];
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(n.className).toContain("sr-only sm:not-sr-only");
+    await done();
+  });
+
+  it("writes Inicio dates in Spanish, never ISO (ADR-003 D7)", async () => {
+    const { el, done } = await mount("/inicio");
+    expect(el.textContent).not.toMatch(/[0-9]{4}-[0-9]{2}-[0-9]{2}/);
+    await done();
+  });
 });

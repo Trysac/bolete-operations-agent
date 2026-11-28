@@ -7,6 +7,7 @@ import { KpiStrip } from "@/components/KpiStrip";
 import { ActionRow } from "@/components/ActionRow";
 import { needsReconfirmation } from "@/lib/rule-status";
 import { chatLabel } from "@/lib/to-ui";
+import { spanishDates } from "@/lib/design";
 
 export const Route = createFileRoute("/_shell/inicio")({
   head: () => ({
@@ -65,7 +66,7 @@ function Inicio() {
               >
                 <div className="min-w-0">
                   <Link to="/pedidos" className="hover:underline">
-                    {item.summary}
+                    {spanishDates(item.summary)}
                   </Link>
                   <p className="mt-1 font-mono text-[13px] text-muted-foreground">
                     {chatLabel(item.chat)} · Planilla · fila {item.sheet.row}

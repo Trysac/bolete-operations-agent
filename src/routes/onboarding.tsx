@@ -70,9 +70,9 @@ function Onboarding() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between px-4 sm:px-6 md:px-10 py-7">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-10 py-7">
         <BoleteWordmark />
-        <div className="flex items-center gap-8">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-8">
           <Progress step={step} />
           <SourceLabel sample={usingSampleData} />
         </div>
@@ -101,7 +101,7 @@ function Onboarding() {
 
 function Progress({ step }: { step: number }) {
   return (
-    <ol className="flex items-center gap-6" aria-label="Progreso">
+    <ol className="flex items-center gap-3 sm:gap-6" aria-label="Progreso">
       {onboardingStepLabels.map((label, i) => (
         <li
           key={label}
@@ -118,7 +118,7 @@ function Progress({ step }: { step: number }) {
             {i + 1}
           </span>
           <span
-            className={`text-sm ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}
+            className={`sr-only sm:not-sr-only text-sm ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}
           >
             {label}
           </span>
