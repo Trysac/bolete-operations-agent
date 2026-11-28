@@ -10,33 +10,118 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as ShellFuentesRouteImport } from './routes/_shell/fuentes'
+import { Route as ShellInicioRouteImport } from './routes/_shell/inicio'
+import { Route as ShellPedidosRouteImport } from './routes/_shell/pedidos'
+import { Route as ShellRadiografiaRouteImport } from './routes/_shell/radiografia'
+import { Route as ShellReglasRouteImport } from './routes/_shell/reglas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShellRoute = ShellRouteImport.update({
+  id: '/_shell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellFuentesRoute = ShellFuentesRouteImport.update({
+  id: '/fuentes',
+  path: '/fuentes',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellInicioRoute = ShellInicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPedidosRoute = ShellPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellRadiografiaRoute = ShellRadiografiaRouteImport.update({
+  id: '/radiografia',
+  path: '/radiografia',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellReglasRoute = ShellReglasRouteImport.update({
+  id: '/reglas',
+  path: '/reglas',
+  getParentRoute: () => ShellRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/onboarding': typeof OnboardingRoute
+  '/fuentes': typeof ShellFuentesRoute
+  '/inicio': typeof ShellInicioRoute
+  '/pedidos': typeof ShellPedidosRoute
+  '/radiografia': typeof ShellRadiografiaRoute
+  '/reglas': typeof ShellReglasRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/onboarding': typeof OnboardingRoute
+  '/fuentes': typeof ShellFuentesRoute
+  '/inicio': typeof ShellInicioRoute
+  '/pedidos': typeof ShellPedidosRoute
+  '/radiografia': typeof ShellRadiografiaRoute
+  '/reglas': typeof ShellReglasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_shell': typeof ShellRouteWithChildren
+  '/onboarding': typeof OnboardingRoute
+  '/_shell/fuentes': typeof ShellFuentesRoute
+  '/_shell/inicio': typeof ShellInicioRoute
+  '/_shell/pedidos': typeof ShellPedidosRoute
+  '/_shell/radiografia': typeof ShellRadiografiaRoute
+  '/_shell/reglas': typeof ShellReglasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/onboarding'
+    | '/fuentes'
+    | '/inicio'
+    | '/pedidos'
+    | '/radiografia'
+    | '/reglas'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/onboarding'
+    | '/fuentes'
+    | '/inicio'
+    | '/pedidos'
+    | '/radiografia'
+    | '/reglas'
+  id:
+    | '__root__'
+    | '/'
+    | '/_shell'
+    | '/onboarding'
+    | '/_shell/fuentes'
+    | '/_shell/inicio'
+    | '/_shell/pedidos'
+    | '/_shell/radiografia'
+    | '/_shell/reglas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ShellRoute: typeof ShellRouteWithChildren
+  OnboardingRoute: typeof OnboardingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +133,80 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_shell': {
+      id: '/_shell'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ShellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/fuentes': {
+      id: '/_shell/fuentes'
+      path: '/fuentes'
+      fullPath: '/fuentes'
+      preLoaderRoute: typeof ShellFuentesRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/inicio': {
+      id: '/_shell/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof ShellInicioRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/pedidos': {
+      id: '/_shell/pedidos'
+      path: '/pedidos'
+      fullPath: '/pedidos'
+      preLoaderRoute: typeof ShellPedidosRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/radiografia': {
+      id: '/_shell/radiografia'
+      path: '/radiografia'
+      fullPath: '/radiografia'
+      preLoaderRoute: typeof ShellRadiografiaRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/reglas': {
+      id: '/_shell/reglas'
+      path: '/reglas'
+      fullPath: '/reglas'
+      preLoaderRoute: typeof ShellReglasRouteImport
+      parentRoute: typeof ShellRoute
+    }
   }
 }
 
+interface ShellRouteChildren {
+  ShellFuentesRoute: typeof ShellFuentesRoute
+  ShellInicioRoute: typeof ShellInicioRoute
+  ShellPedidosRoute: typeof ShellPedidosRoute
+  ShellRadiografiaRoute: typeof ShellRadiografiaRoute
+  ShellReglasRoute: typeof ShellReglasRoute
+}
+
+const ShellRouteChildren: ShellRouteChildren = {
+  ShellFuentesRoute: ShellFuentesRoute,
+  ShellInicioRoute: ShellInicioRoute,
+  ShellPedidosRoute: ShellPedidosRoute,
+  ShellRadiografiaRoute: ShellRadiografiaRoute,
+  ShellReglasRoute: ShellReglasRoute,
+}
+
+const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ShellRoute: ShellRouteWithChildren,
+  OnboardingRoute: OnboardingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
