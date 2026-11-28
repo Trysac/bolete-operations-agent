@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   dismissItem,
   markJustOnboarded,
@@ -10,10 +10,9 @@ import {
   useLedger,
   useSources,
 } from "@/lib/app-state";
-import { findOpenPromises, parseChatExport, type OpenPromise } from "@/engine";
 import { formatSoles, moneyAtRisk, totalAtRisk } from "@/lib/money";
-import { shortTimestamp } from "@/lib/to-ui";
-import { waLink } from "@/lib/whatsapp";
+import { restockForItem } from "@/lib/restock";
+import { AlsoSeen } from "@/components/AlsoSeen";
 import { SourceMap } from "@/components/SourceMap";
 import { buildReport, fallbackText } from "@/lib/report";
 import { checkSheetText, plural } from "@/lib/read-files";
@@ -130,7 +129,7 @@ function Radiografia() {
         </div>
       )}
       <SinceLast />
-      <OpenPromises />
+      <AlsoSeen />
       <AskBolete />
       <ClientAliases />
       {run && (
@@ -241,6 +240,7 @@ function Radiografia() {
 }
 
 function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: number }) {
+  const restock = restockForItem(item);
   return (
     <li
       className="animate-fade-up rounded-xl border border-hairline bg-surface p-6"
@@ -260,6 +260,14 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
         <div className="mt-4">
           <MissingTags missing={item.missing} />
         </div>
+      )}
+      {restock && (
+        <p className="mt-4 text-sm">
+          <span className="rounded-md border border-hairline px-2 py-0.5 text-[13px] text-muted-foreground">
+            Borrador
+          </span>{" "}
+          {restock.text}, fila {restock.row}. No cambia nada hasta que lo hagas tú.
+        </p>
       )}
       <button
         type="button"
@@ -377,51 +385,6 @@ export function SinceLast() {
           ))}
         </ul>
       )}
-    </section>
-  );
-}
-
-/** R14: someone said they would get back and never wrote again. Outside the 3-item limit. */
-function OpenPromises() {
-  const { chat } = useSources();
-  const open = useMemo<OpenPromise[]>(() => {
-    try {
-      return findOpenPromises(parseChatExport(chat));
-    } catch {
-      return [];
-    }
-  }, [chat]);
-  if (open.length === 0) return null;
-  return (
-    <section className="mt-10" aria-labelledby="open-promises">
-      <h2 id="open-promises" className="font-heading text-lg font-semibold">
-        {open.length === 1 ? "1 promesa sin respuesta" : `${open.length} promesas sin respuesta`}
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Alguien quedó en avisar y no volvió a escribir en el chat. Es un supuesto: puede haber
-        respondido por otro lado.
-      </p>
-      <ul className="mt-4 flex flex-col gap-3">
-        {open.map((p) => (
-          <li key={p.messageId} className="rounded-xl border border-hairline bg-surface p-5">
-            <p className="text-sm">&ldquo;{p.quote}&rdquo;</p>
-            <p className="mt-1 font-mono text-xs text-muted-foreground">
-              Chat línea {p.lineNo} · {p.author} · {shortTimestamp(p.ts)} · Supuesto
-            </p>
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">{p.draftEs}</p>
-              <a
-                href={waLink(p.draftEs)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Recordar en WhatsApp
-              </a>
-            </div>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
