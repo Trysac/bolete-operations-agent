@@ -309,7 +309,20 @@ function StepSources({ onDone }: { onDone: () => void }) {
   const [stock, setStock] = useState<Slot>({ name: "", error: "" });
   const [sample, setSample] = useState(false);
   const [readMedia, setReadMedia] = useState(false);
+  /** R28: more chat exports read in the same review (audios and photos only from the first). */
+  const [extra, setExtra] = useState<{ name: string; text: string; summary: string }[]>([]);
+  const [extraError, setExtraError] = useState("");
   const ready = sample || Boolean(chat.text && stock.text);
+  const addChat = async (file: File) => {
+    setExtraError("");
+    const check = await readChatFile(file);
+    if (!check.ok) return setExtraError(check.error);
+    setSample(false);
+    setExtra((list) => [
+      ...list.filter((c) => c.name !== file.name),
+      { name: file.name, text: check.text, summary: check.summary },
+    ]);
+  };
 
   const useSample = () => {
     setChat({ name: sampleFiles.chat, error: "" });
@@ -356,6 +369,51 @@ function StepSources({ onDone }: { onDone: () => void }) {
           onFile={(f) => void pick("stock", f)}
         />
       </div>
+      {chat.text && (
+        <div className="mt-3 rounded-lg border border-hairline bg-surface p-3 text-sm">
+          <label htmlFor="extra-chat" className="font-medium">
+            Agregar otro chat de WhatsApp
+          </label>
+          <span className="text-muted-foreground">
+            {" "}
+            · Reviso todos juntos y cada cita dice de qué chat viene.
+          </span>
+          <input
+            id="extra-chat"
+            type="file"
+            accept=".txt,.zip"
+            className="mt-2 block text-sm"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void addChat(f);
+              e.target.value = "";
+            }}
+          />
+          {extra.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1">
+              {extra.map((c) => (
+                <li key={c.name} className="flex items-baseline justify-between gap-4">
+                  <span className="truncate">
+                    <span className="font-mono text-xs">{c.name}</span> · {c.summary}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setExtra((list) => list.filter((x) => x.name !== c.name))}
+                    className="shrink-0 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    Quitar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {extraError && (
+            <p role="alert" className="mt-2 text-destructive">
+              {extraError}
+            </p>
+          )}
+        </div>
+      )}
       <p className="mt-3 text-sm text-muted-foreground">
         En WhatsApp: abre el chat, menú, Más, Exportar chat. Elige Incluir archivos si quieres que
         lea audios y fotos.{" "}
@@ -428,14 +486,22 @@ function StepSources({ onDone }: { onDone: () => void }) {
               ...(stock.summary ? { stockSummary: stock.summary } : {}),
             });
             setSheetLink(sample ? null : (stock.link ?? null));
+            const chats = {
+              chatName: chat.name,
+              ...(extra.length > 0
+                ? { extraChats: extra.map(({ name, text }) => ({ name, text })) }
+                : {}),
+            };
             setSources(
-              sample || !chat.text || !stock.text ? null : { chat: chat.text, stock: stock.text },
+              sample || !chat.text || !stock.text
+                ? null
+                : { chat: chat.text, stock: stock.text, ...chats },
             );
             if (sample || !chat.text || !stock.text) {
               setLedger(null);
               setUsingSampleData(true);
             } else {
-              void runReview(chat.text, stock.text, readMedia ? media : []);
+              void runReview(chat.text, stock.text, readMedia ? media : [], undefined, chats);
             }
             onDone();
           }}
@@ -602,13 +668,14 @@ function StepMap({ onDone }: { onDone: () => void }) {
 
 function StepSummary() {
   useEffect(() => completeOnboarding(), []);
-  const { files } = useAppState();
+  const { files, sources } = useAppState();
+  const chats = 1 + (sources?.extraChats?.length ?? 0);
   return (
     <section>
       <StepTitle n={4} title="Listo para empezar" />
       <div className="rounded-xl border border-hairline bg-surface p-10">
         <p className="font-heading text-2xl font-semibold tracking-tight">
-          Leí 1 chat y 1 planilla
+          Leí {plural(chats, "chat", "chats")} y 1 planilla
         </p>
         {(files.chatSummary || files.stockSummary) && (
           <ul className="mt-3 flex flex-col gap-1 font-mono text-xs text-muted-foreground">

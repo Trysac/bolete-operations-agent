@@ -1,6 +1,6 @@
 import { hashPrompt } from "@/engine";
 import mediaPrompt from "@/engine/media-v1.md?raw";
-import { runDetection, type RunInfo } from "@/lib/detection";
+import { runDetection, type ExtraChat, type RunInfo } from "@/lib/detection";
 import { applyTranscripts, mediaRunInfo, transcribeAll, type MediaFile } from "@/lib/media";
 import { transcribeMedia } from "@/lib/media.functions";
 import { classifyPairs } from "@/lib/classify.functions";
@@ -16,6 +16,8 @@ export async function runReview(
   csvText: string,
   media: MediaFile[],
   keepMedia?: RunInfo["media"],
+  /** R28: the first chat's file name and the other chats in this review. Media is read only from the first. */
+  chats: { chatName?: string; extraChats?: ExtraChat[] } = {},
 ) {
   setDetecting(true);
   try {
@@ -32,12 +34,16 @@ export async function runReview(
       chat = applyTranscripts(chatText, got);
       mediaRun = mediaRunInfo(media.length, got, Date.now() - t0);
     }
-    setSources({ chat, stock: csvText });
+    const more = {
+      ...(chats.chatName ? { chatName: chats.chatName } : {}),
+      ...(chats.extraChats?.length ? { extraChats: chats.extraChats } : {}),
+    };
+    setSources({ chat, stock: csvText, ...more });
     const ledger = await runDetection(
       chat,
       csvText,
       { classify: (req) => classifyPairs({ data: req }) },
-      { aliases: getAppState().aliases },
+      { aliases: getAppState().aliases, ...more },
     );
     setLedger(
       mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger,

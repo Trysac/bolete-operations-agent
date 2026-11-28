@@ -4,6 +4,7 @@ import {
   hashPrompt,
   parseChatExport,
   parseSheetCsv,
+  type ChatMessage,
   type LlmPort,
 } from "@/engine";
 import { CONTRADICTION_PROMPTS, promptIdForHeader } from "@/lib/prompts";
@@ -21,6 +22,8 @@ export type RunInfo = {
   messages: number;
   rows: number;
   pairs: number;
+  /** R28: chat exports read in this review, when more than one. */
+  chats?: number;
   /** R17: voice notes and photos read before detection, when Rosa opted in. */
   media?: {
     sent: number;
@@ -33,6 +36,8 @@ export type RunInfo = {
     lines?: { lineNo: number; via: "audio" | "image"; textEs: string }[];
   };
 };
+
+export type ExtraChat = { name: string; text: string };
 
 export type UiLedger = {
   source: "live" | "sample";
@@ -56,11 +61,31 @@ export async function runDetection(
   chatText: string,
   csvText: string,
   llm: LlmPort,
-  opts: { aliases?: Record<string, string> } = {},
+  opts: {
+    aliases?: Record<string, string>;
+    /** R28: the first chat's file name and the other chats read in the same review. */
+    chatName?: string;
+    extraChats?: ExtraChat[];
+  } = {},
 ): Promise<UiLedger> {
-  let msgs, rows;
+  const extra = opts.extraChats ?? [];
+  let msgs: ChatMessage[], rows;
+  const fileOf = new Map<string, string>();
   try {
     msgs = parseChatExport(chatText);
+    if (extra.length > 0) {
+      const first = opts.chatName || "1";
+      for (const m of msgs) fileOf.set(m.id, first);
+    }
+    extra.forEach((c, i) => {
+      if (msgs.length === 0) return;
+      // The first chat keeps ids m<line>; the others are c<k>-m<line>, k from 2.
+      for (const m of parseChatExport(c.text)) {
+        const id = `c${i + 2}-${m.id}`;
+        fileOf.set(id, c.name);
+        msgs.push({ ...m, id });
+      }
+    });
     rows = parseSheetCsv(csvText);
   } catch {
     return sample("unreadable_files");
@@ -80,7 +105,11 @@ export async function runDetection(
     { promptId, promptHash, timeoutMs: 30_000 },
   );
   if (res.source === "sample") return sample(res.fallbackReason ?? "error");
-  const ui = res.items.map(toUiItem);
+  const ui = res.items.map((c) => {
+    const item = toUiItem(c);
+    const file = fileOf.get(c.chat.messageId);
+    return file ? { ...item, chat: { ...item.chat, file } } : item;
+  });
   return {
     source: "live",
     items: ui.slice(0, res.shown),
@@ -96,6 +125,7 @@ export async function runDetection(
       messages: msgs.filter((m) => m.kind === "text").length,
       rows: rows.length,
       pairs: pairs.length,
+      ...(extra.length > 0 ? { chats: extra.length + 1 } : {}),
     },
   };
 }

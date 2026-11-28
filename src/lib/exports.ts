@@ -1,6 +1,10 @@
 import { sheetDelimiter, splitRecords } from "@/engine";
 import type { Contradiction } from "@/data/ledger";
 
+/** "chat línea 11", or "chat ventas.txt línea 11" when the review read several chats (R28). */
+const where = (c: Contradiction) =>
+  `chat${c.chat.file ? ` ${c.chat.file}` : ""} línea ${c.chat.line}`;
+
 /**
  * R20 and R21: files Rosa takes away from a review. Both are built in the browser from the
  * shown items; nothing is sent anywhere.
@@ -13,9 +17,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 
 function note(c: Contradiction): string {
   const { chat, sheet } = c.conflict;
-  return chat
-    ? `chat línea ${c.chat.line} dice ${chat} (antes ${sheet})`
-    : `chat línea ${c.chat.line}: ${c.summary}`;
+  return chat ? `${where(c)} dice ${chat} (antes ${sheet})` : `${where(c)}: ${c.summary}`;
 }
 
 function field(v: string, delim: string): string {
@@ -95,7 +97,7 @@ export function buildIcs(items: Contradiction[], now: Date = new Date()): string
       `DTSTART;VALUE=DATE:${ymd(day)}`,
       `DTEND;VALUE=DATE:${ymd(next)}`,
       `SUMMARY:${icsText(`Entrega ${c.sheet.producto} · ${c.sheet.cliente}`)}`,
-      `DESCRIPTION:${icsText(`${c.summary} Chat línea ${c.chat.line}, planilla fila ${c.sheet.row}.`)}`,
+      `DESCRIPTION:${icsText(`${c.summary} C${where(c).slice(1)}, planilla fila ${c.sheet.row}.`)}`,
       "END:VEVENT",
     );
   }

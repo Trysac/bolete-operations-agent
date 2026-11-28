@@ -5,6 +5,7 @@ import { rules } from "@/data/rules";
 import { lateSuppliers, ownerDecisions } from "@/data/inicio";
 import { ActionRow } from "@/components/ActionRow";
 import { needsReconfirmation } from "@/lib/rule-status";
+import { chatLabel } from "@/lib/to-ui";
 
 export const Route = createFileRoute("/_shell/inicio")({
   head: () => ({
@@ -65,7 +66,7 @@ function Inicio() {
                     {item.summary}
                   </Link>
                   <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    Chat · línea {item.chat.line} · Planilla · fila {item.sheet.row}
+                    {chatLabel(item.chat)} · Planilla · fila {item.sheet.row}
                   </p>
                 </div>
                 <Link

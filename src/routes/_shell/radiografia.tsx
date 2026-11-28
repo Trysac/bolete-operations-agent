@@ -316,7 +316,7 @@ function ReReadSheet() {
     if (!check.ok) return setError(check.error);
     setLoadedFiles({ ...files, stockSummary: check.summary });
     const keep = ledger?.source === "live" ? ledger.run?.media : undefined;
-    void runReview(sources.chat, check.text, [], keep);
+    void runReview(sources.chat, check.text, [], keep, sources);
   };
   return (
     <div className="mt-10 flex flex-wrap items-center gap-4 text-sm">

@@ -21,7 +21,8 @@ export type Contradiction = {
   tier: Tier;
   confidence: Confidence;
   summary: string;
-  chat: { line: number; author: string; timestamp: string; quote: string };
+  /** `file` names the chat export when one review read several (R28). */
+  chat: { line: number; author: string; timestamp: string; quote: string; file?: string };
   sheet: { row: number } & SheetRow;
   conflict: { chat: string; sheet: string; sheetField: keyof SheetRow };
   missing: string[];

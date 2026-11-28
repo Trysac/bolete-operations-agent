@@ -1,4 +1,5 @@
 import type { Contradiction, SheetRow } from "@/data/ledger";
+import { chatLabel } from "@/lib/to-ui";
 
 function Highlight({ text, value }: { text: string; value: string }) {
   const i = value ? text.indexOf(value) : -1;
@@ -26,7 +27,7 @@ export function Citations({ item }: { item: Contradiction }) {
     <div className="grid grid-cols-2 gap-4 font-mono text-xs">
       <div className="rounded-lg border border-hairline bg-background p-4">
         <p className="text-muted-foreground">
-          Chat · línea {item.chat.line} · {item.chat.author} · {item.chat.timestamp}
+          {chatLabel(item.chat)} · {item.chat.author} · {item.chat.timestamp}
         </p>
         <p className="mt-3 leading-relaxed">
           “<Highlight text={item.chat.quote} value={item.conflict.chat} />”

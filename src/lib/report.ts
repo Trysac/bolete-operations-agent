@@ -27,7 +27,7 @@ const line = (c: Contradiction, n: number) =>
   [
     `## ${n}. ${c.summary}`,
     "",
-    `- Chat, línea ${c.chat.line} (${c.chat.author}, ${c.chat.timestamp}): "${c.chat.quote}"`,
+    `- Chat${c.chat.file ? ` ${c.chat.file}` : ""}, línea ${c.chat.line} (${c.chat.author}, ${c.chat.timestamp}): "${c.chat.quote}"`,
     `- Planilla, fila ${c.sheet.row}: ${c.sheet.producto || c.sheet.sku}, ${c.conflict.sheetField} = ${c.conflict.sheet}`,
     ...(c.missing.length ? [`- Falta: ${c.missing.join(", ")}`] : []),
     ...(c.draft ? ["", `> Borrador: ${c.draft}`] : []),

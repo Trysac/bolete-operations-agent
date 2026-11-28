@@ -22,6 +22,11 @@ const ADDRESS_PHRASE =
 const DATE_PHRASE =
   /(antes del?\s+|para el\s+|el\s+)?(lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|ma[ñn]ana|hoy|\d{1,2}\/\d{1,2}(\/\d{2,4})?)/i;
 
+/** R28: "Chat · línea 11", or "Chat ventas.txt · línea 11" when the review read several chats. */
+export function chatLabel(chat: { line: number; file?: string }): string {
+  return chat.file ? `Chat ${chat.file} · línea ${chat.line}` : `Chat · línea ${chat.line}`;
+}
+
 /** "2026-11-26T08:05:00" -> "26/11 08:05". Unknown shapes pass through. */
 export function shortTimestamp(ts: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(ts);

@@ -23,7 +23,13 @@ export type AppState = {
   /** R18: the live review before the current one, to say what is new, open or resolved. */
   previous: Snapshot | null;
   /** Text of the files last read, for open promises, money and Ask Bolete. Null = the seed. */
-  sources: { chat: string; stock: string } | null;
+  /** R28: chatName and extraChats when one review read several chat exports. */
+  sources: {
+    chat: string;
+    stock: string;
+    chatName?: string;
+    extraChats?: { name: string; text: string }[];
+  } | null;
   /** R22: item keys Rosa marked as not a contradiction; kept across reviews. */
   dismissed: string[];
   /** R24: Ask Bolete calls since the last review. */
@@ -76,7 +82,8 @@ function update(patch: Partial<AppState>) {
   if (typeof window !== "undefined") {
     const { justOnboarded: _transient, detecting: _running, sources, ...rest } = state;
     // Large exports stay in memory only; localStorage holds about 5 MB.
-    const small = sources && sources.chat.length + sources.stock.length < 400_000;
+    const extraLength = (sources?.extraChats ?? []).reduce((n, c) => n + c.text.length, 0);
+    const small = sources && sources.chat.length + sources.stock.length + extraLength < 400_000;
     const persisted = { ...rest, sources: small ? sources : null };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));

@@ -31,7 +31,7 @@ export function ClientAliases() {
     if (!sources) return;
     setChanged(false);
     const keep = ledger?.source === "live" ? ledger.run?.media : undefined;
-    void runReview(sources.chat, sources.stock, [], keep);
+    void runReview(sources.chat, sources.stock, [], keep, sources);
   };
 
   return (
