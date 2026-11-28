@@ -91,6 +91,8 @@ describe("responsive and keyboard (T35, R38)", () => {
     const names = [...el.querySelectorAll('ol[aria-label="Progreso"] li > span:last-child')];
     expect(names.length).toBeGreaterThan(0);
     for (const n of names) expect(n.className).toContain("sr-only sm:not-sr-only");
+    // A flex input keeps its intrinsic width unless min-w-0; that pushed "Enviar" off a phone.
+    expect(el.querySelector('input[aria-label="Tu respuesta"]')!.className).toContain("min-w-0");
     await done();
   });
 

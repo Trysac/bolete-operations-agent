@@ -244,7 +244,7 @@ function StepQuestions({ onDone }: { onDone: () => void }) {
               onChange={(e) => setDraft(e.target.value)}
               aria-label="Tu respuesta"
               placeholder="Escribe tu respuesta"
-              className="flex-1 rounded-lg border border-hairline bg-surface px-4 py-2.5 text-sm outline-hidden focus:border-primary"
+              className="min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-4 py-2.5 text-sm outline-hidden focus:border-primary"
             />
             {voice.supported && (
               <button
