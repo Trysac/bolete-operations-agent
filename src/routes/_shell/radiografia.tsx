@@ -1,16 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Citations, MissingTags } from "@/components/ledger/Citations";
 import { useEffect, useMemo, useState } from "react";
-import { markJustOnboarded, useAppState, useLedger, useSources } from "@/lib/app-state";
+import {
+  dismissItem,
+  markJustOnboarded,
+  restoreItem,
+  setLoadedFiles,
+  useAppState,
+  useLedger,
+  useSources,
+} from "@/lib/app-state";
 import { findOpenPromises, parseChatExport, type OpenPromise } from "@/engine";
 import { formatSoles, moneyAtRisk, totalAtRisk } from "@/lib/money";
 import { shortTimestamp } from "@/lib/to-ui";
 import { waLink } from "@/lib/whatsapp";
 import { SourceMap } from "@/components/SourceMap";
 import { buildReport, fallbackText } from "@/lib/report";
-import { plural } from "@/lib/read-files";
+import { checkSheetText, plural } from "@/lib/read-files";
 import type { Contradiction } from "@/data/ledger";
-import { compareRuns } from "@/lib/history";
+import { compareRuns, itemKey } from "@/lib/history";
+import { buildIcs, correctedSheetCsv, downloadText } from "@/lib/exports";
+import { formatUsd, reviewSpend } from "@/lib/pricing";
+import { runReview } from "@/lib/review";
+import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { AskBolete } from "@/components/AskBolete";
 
 export const Route = createFileRoute("/_shell/radiografia")({
@@ -34,8 +46,12 @@ export const Route = createFileRoute("/_shell/radiografia")({
 });
 
 function Radiografia() {
-  const { justOnboarded, ledger: result } = useAppState();
-  const { items: ledger, more, run, detecting, emptyMessage, fellBack } = useLedger();
+  const { justOnboarded, ledger: result, askSpend } = useAppState();
+  const { items: ledger, more, hidden, run, detecting, emptyMessage, fellBack } = useLedger();
+  const { stock } = useSources();
+  const all = [...ledger, ...more];
+  const dated = all.filter((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.sheet.fecha_entrega ?? "")).length;
+  const spend = run ? reviewSpend(run, askSpend) : null;
   const [showMore, setShowMore] = useState(false);
   const [forming, setForming] = useState(justOnboarded);
   if (justOnboarded && !forming) setForming(true);
@@ -90,6 +106,7 @@ function Radiografia() {
           <XrayItem key={item.id} item={item} n={i + 1} delay={0.2 + i * 0.5} />
         ))}
       </ol>
+      {hidden.length > 0 && <HiddenItems items={hidden} />}
       {more.length > 0 && (
         <div className="mt-8">
           <button
@@ -129,6 +146,16 @@ function Radiografia() {
                 <dd>
                   Leí {run.media.read} de {run.media.sent} con Gemini, porque lo pediste. Las citas
                   los marcan como "(audio transcrito)" o "(foto leída)".
+                  {run.media.lines && run.media.lines.length > 0 && (
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {run.media.lines.map((l) => (
+                        <li key={l.lineNo}>
+                          <span className="font-mono text-xs">Línea {l.lineNo}</span> ·{" "}
+                          {l.via === "audio" ? "audio" : "foto"}: “{l.textEs}”
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </dd>
               </>
             )}
@@ -142,6 +169,18 @@ function Radiografia() {
               {run.model} · {(run.latencyMs / 1000).toFixed(1)} s · {run.tokensIn}+{run.tokensOut}{" "}
               tokens
             </dd>
+            {spend && (
+              <>
+                <dt>Tiempo y costo</dt>
+                <dd>
+                  Revisé en {spend.seconds.toFixed(1)} s · {spend.tokens.toLocaleString("es-PE")}{" "}
+                  tokens
+                  {spend.usd !== null && <> · ≈ {formatUsd(spend.usd)}</>}
+                  {askSpend && <> (incluye {plural(askSpend.calls, "pregunta", "preguntas")})</>}.
+                  Precio público de Gemini, sin impuestos.
+                </dd>
+              </>
+            )}
             <dt>Instrucciones</dt>
             <dd className="font-mono text-xs">
               {run.promptId} · {run.promptHash.slice(0, 12)}
@@ -149,7 +188,38 @@ function Radiografia() {
           </dl>
         </details>
       )}
-      <div className="mt-10 flex items-center justify-end gap-4">
+      <ReReadSheet />
+      <div className="mt-10 flex flex-wrap items-center justify-end gap-4">
+        {all.length > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              downloadText(
+                `bolete-planilla-corregida-${today()}.csv`,
+                correctedSheetCsv(stock, all),
+                "text/csv;charset=utf-8",
+              )
+            }
+            className="rounded-lg border border-hairline bg-background px-5 py-2.5 text-sm font-medium hover:bg-accent"
+          >
+            Descargar planilla corregida
+          </button>
+        )}
+        {dated > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              downloadText(
+                `bolete-recordatorios-${today()}.ics`,
+                buildIcs(all),
+                "text/calendar;charset=utf-8",
+              )
+            }
+            className="rounded-lg border border-hairline bg-background px-5 py-2.5 text-sm font-medium hover:bg-accent"
+          >
+            Agregar {plural(dated, "recordatorio", "recordatorios")} al calendario
+          </button>
+        )}
         <button
           type="button"
           onClick={() => download(buildReport({ items: ledger, more, run, date: today() }))}
@@ -189,7 +259,82 @@ function XrayItem({ item, n, delay }: { item: Contradiction; n: number; delay: n
           <MissingTags missing={item.missing} />
         </div>
       )}
+      <button
+        type="button"
+        onClick={() => dismissItem(itemKey(item))}
+        className="mt-4 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        No es una contradicción
+      </button>
     </li>
+  );
+}
+
+/** R22: what Rosa marked as not a contradiction, with an undo. */
+function HiddenItems({ items }: { items: Contradiction[] }) {
+  return (
+    <div className="mt-6 rounded-lg border border-hairline bg-surface px-4 py-3 text-sm text-muted-foreground">
+      <p>
+        Ocultaste {plural(items.length, "contradicción", "contradicciones")}. No vuelve a aparecer
+        en las próximas revisiones.
+      </p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {items.map((c) => (
+          <li key={itemKey(c)} className="flex items-baseline justify-between gap-4">
+            <span className="truncate">{c.summary}</span>
+            <button
+              type="button"
+              onClick={() => restoreItem(itemKey(c))}
+              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Deshacer
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** R25: read the shared Google Sheets link again and redo the review with the same chat. */
+function ReReadSheet() {
+  const { sheetLink, sources, files, ledger } = useAppState();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!sheetLink || !sources) return null;
+  const reread = async () => {
+    setBusy(true);
+    setError("");
+    const res = await fetchSheetCsv({ data: { link: sheetLink } }).catch(() => ({
+      ok: false as const,
+      error: "No pude leer el link. Intenta de nuevo.",
+    }));
+    const check = res.ok ? checkSheetText(res.csv) : { ok: false as const, error: res.error };
+    setBusy(false);
+    if (!check.ok) return setError(check.error);
+    setLoadedFiles({ ...files, stockSummary: check.summary });
+    const keep = ledger?.source === "live" ? ledger.run?.media : undefined;
+    void runReview(sources.chat, check.text, [], keep);
+  };
+  return (
+    <div className="mt-10 flex flex-wrap items-center gap-4 text-sm">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void reread()}
+        className="rounded-lg border border-hairline bg-background px-5 py-2.5 font-medium hover:bg-accent disabled:opacity-60"
+      >
+        {busy ? "Leyendo la planilla…" : "Volver a leer la planilla"}
+      </button>
+      <span className="text-muted-foreground">
+        Leo de nuevo tu Google Sheets y comparo con esta revisión.
+      </span>
+      {error && (
+        <p role="alert" className="w-full text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

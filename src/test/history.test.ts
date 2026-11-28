@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareRuns, itemKey } from "@/lib/history";
+import { applyDismissed, compareRuns, itemKey } from "@/lib/history";
 import { ledger } from "@/data/ledger";
 
 // Fictional data only (Distribuidora Andina): the seeded ledger.
@@ -60,5 +60,21 @@ describe("Desde tu última revisión (R18)", () => {
     expect(el.textContent).toContain("1 nueva, 1 sigue, 1 resuelta");
     expect(el.textContent).toContain(`Resuelta: ${ace.summary}`);
     act(() => root.unmount());
+  });
+});
+
+describe("dismissed items (R22)", () => {
+  it("drops dismissed keys and refills the first three from the held ones", () => {
+    const [a, b, c] = ledger;
+    const d = { ...c!, id: "c-x", sheet: { ...c!.sheet, sku: "LEC-400" } };
+    const out = applyDismissed([a!, b!, c!], [d], [itemKey(b!)]);
+    expect(out.items.map((x) => x.id)).toEqual([a!.id, c!.id, "c-x"]);
+    expect(out.more).toEqual([]);
+    expect(out.hidden.map((x) => x.id)).toEqual([b!.id]);
+  });
+  it("changes nothing with no dismissed keys", () => {
+    const out = applyDismissed(ledger, [], []);
+    expect(out.items).toEqual(ledger);
+    expect(out.hidden).toEqual([]);
   });
 });

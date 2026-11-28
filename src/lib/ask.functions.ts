@@ -79,7 +79,11 @@ export const askBolete = createServerFn({ method: "POST" })
 
     const body = (await upstream.json().catch(() => null)) as {
       candidates?: { content?: { parts?: { text?: unknown }[] } }[];
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+      usageMetadata?: {
+        promptTokenCount?: number;
+        candidatesTokenCount?: number;
+        thoughtsTokenCount?: number;
+      };
     } | null;
     const text = body?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (typeof text !== "string") throw new Error("malformed_upstream");
@@ -93,7 +97,10 @@ export const askBolete = createServerFn({ method: "POST" })
     const usage = {
       model,
       tokensIn: Number(body?.usageMetadata?.promptTokenCount ?? 0),
-      tokensOut: Number(body?.usageMetadata?.candidatesTokenCount ?? 0),
+      // Thinking tokens are billed as output (R24).
+      tokensOut:
+        Number(body?.usageMetadata?.candidatesTokenCount ?? 0) +
+        Number(body?.usageMetadata?.thoughtsTokenCount ?? 0),
       latencyMs: Date.now() - t0,
     };
     // One run-ledger line per call. Never the question, the files or keys.

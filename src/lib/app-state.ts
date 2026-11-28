@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { ledger as seedLedger } from "@/data/ledger";
 import type { UiLedger } from "@/lib/detection";
-import type { Snapshot } from "@/lib/history";
+import { applyDismissed, type Snapshot } from "@/lib/history";
+import type { AskSpend } from "@/lib/pricing";
 import seedChat from "@/data/seed/andina-chat.txt?raw";
 import seedStock from "@/data/seed/andina-stock.csv?raw";
 
@@ -23,6 +24,12 @@ export type AppState = {
   previous: Snapshot | null;
   /** Text of the files last read, for open promises, money and Ask Bolete. Null = the seed. */
   sources: { chat: string; stock: string } | null;
+  /** R22: item keys Rosa marked as not a contradiction; kept across reviews. */
+  dismissed: string[];
+  /** R24: Ask Bolete calls since the last review. */
+  askSpend: AskSpend | null;
+  /** R25: the Google Sheets link the sheet was read from, to read it again. */
+  sheetLink: string | null;
   /** Transient: a detection run is in flight. Not persisted. */
   detecting: boolean;
   /** Transient: play the brain-forming transition once on the next X-ray visit. Not persisted. */
@@ -40,6 +47,9 @@ const initial: AppState = {
   ledgerAt: null,
   previous: null,
   sources: null,
+  dismissed: [],
+  askSpend: null,
+  sheetLink: null,
   detecting: false,
   justOnboarded: false,
 };
@@ -106,12 +116,33 @@ export function setLedger(result: UiLedger | null) {
     previous,
     decisions,
     drafts: {},
+    askSpend: isLive ? null : state.askSpend,
     detecting: false,
     usingSampleData: result === null || result.source === "sample",
   });
 }
 export function setSources(sources: AppState["sources"]) {
   update({ sources });
+}
+export function dismissItem(key: string) {
+  if (!state.dismissed.includes(key)) update({ dismissed: [...state.dismissed, key] });
+}
+export function restoreItem(key: string) {
+  update({ dismissed: state.dismissed.filter((k) => k !== key) });
+}
+export function addAskSpend(u: { tokensIn: number; tokensOut: number; latencyMs: number }) {
+  const a = state.askSpend ?? { tokensIn: 0, tokensOut: 0, latencyMs: 0, calls: 0 };
+  update({
+    askSpend: {
+      tokensIn: a.tokensIn + u.tokensIn,
+      tokensOut: a.tokensOut + u.tokensOut,
+      latencyMs: a.latencyMs + u.latencyMs,
+      calls: a.calls + 1,
+    },
+  });
+}
+export function setSheetLink(link: string | null) {
+  update({ sheetLink: link });
 }
 export function markJustOnboarded(value: boolean) {
   update({ justOnboarded: value });
@@ -152,9 +183,11 @@ export function useAppState() {
 export function useLedger() {
   const s = useAppState();
   const live = s.ledger?.source === "live" ? s.ledger : null;
+  const shown = applyDismissed(live ? live.items : seedLedger, live?.more ?? [], s.dismissed);
   return {
-    items: live ? live.items : seedLedger,
-    more: live?.more ?? [],
+    items: shown.items,
+    more: shown.more,
+    hidden: shown.hidden,
     run: live?.run,
     live: Boolean(live),
     detecting: s.detecting,

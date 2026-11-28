@@ -12,7 +12,8 @@ export const MEDIA_MAX_BYTES = 4_000_000;
 export type Via = "audio" | "image";
 export type Attachment = { lineNo: number; name: string; via: Via };
 export type MediaFile = Attachment & { mime: string; base64: string };
-export type Transcript = { via: Via; textEs: string };
+export type TokenUse = { tokensIn: number; tokensOut: number };
+export type Transcript = { via: Via; textEs: string; usage?: TokenUse };
 
 const ANDROID = /^(.+\.[a-z0-9]{2,5}) \((archivo adjunto|file attached)\)$/i;
 const IOS = /^<(adjunto|attached): (.+\.[a-z0-9]{2,5})>$/i;
@@ -97,7 +98,7 @@ export function applyTranscripts(chatText: string, transcripts: Map<number, Tran
   return lines.join("\n");
 }
 
-export type MediaPort = (file: MediaFile) => Promise<{ textEs: string }>;
+export type MediaPort = (file: MediaFile) => Promise<{ textEs: string; usage?: TokenUse }>;
 
 /**
  * Sends each file through the port, two at a time. A failed or empty answer leaves that
@@ -112,8 +113,11 @@ export async function transcribeAll(
     await Promise.all(
       files.slice(i, i + 2).map(async (f) => {
         try {
-          const { textEs } = await port(f);
-          if (textEs.trim()) out.set(f.lineNo, { via: f.via, textEs });
+          const { textEs, usage } = await port(f);
+          if (textEs.trim()) {
+            const u = usage ? { tokensIn: usage.tokensIn, tokensOut: usage.tokensOut } : undefined;
+            out.set(f.lineNo, { via: f.via, textEs, ...(u ? { usage: u } : {}) });
+          }
         } catch {
           // Stays as media.
         }
@@ -121,4 +125,17 @@ export async function transcribeAll(
     );
   }
   return out;
+}
+
+/** R23, R24: what "Cómo lo revisé" shows about the media step. */
+export function mediaRunInfo(sent: number, got: Map<number, Transcript>, latencyMs: number) {
+  const ts = [...got].sort(([a], [b]) => a - b);
+  return {
+    sent,
+    read: got.size,
+    tokensIn: ts.reduce((n, [, t]) => n + (t.usage?.tokensIn ?? 0), 0),
+    tokensOut: ts.reduce((n, [, t]) => n + (t.usage?.tokensOut ?? 0), 0),
+    latencyMs,
+    lines: ts.map(([lineNo, t]) => ({ lineNo, via: t.via, textEs: t.textEs.slice(0, 200) })),
+  };
 }

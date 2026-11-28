@@ -2,18 +2,15 @@ import type { SheetRow } from "./types";
 
 export class SheetFormatError extends Error {
   constructor(public missing: string[]) {
-    super(`Faltan columnas en la planilla: ${missing.join(", ")}. Se aceptan sku/código, producto/product y stock/existencias.`);
+    super(
+      `Faltan columnas en la planilla: ${missing.join(", ")}. Se aceptan sku/código, producto/product y stock/existencias.`,
+    );
     this.name = "SheetFormatError";
   }
 }
 
 const norm = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "_");
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/\s+/g, "_");
 
 const ALIASES: Record<string, string[]> = {
   sku: ["sku", "codigo"],
@@ -24,7 +21,8 @@ const ALIASES: Record<string, string[]> = {
   promisedDate: ["fecha_entrega", "fecha_de_entrega", "delivery_date"],
 };
 
-function splitRecords(text: string, delim: string): string[][] {
+/** Splits CSV text into records; a blank line is an empty record. */
+export function splitRecords(text: string, delim: string): string[][] {
   const out: string[][] = [];
   let row: string[] = [];
   let cur = "";
@@ -73,9 +71,14 @@ function num(s: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-export function parseSheetCsv(text: string): SheetRow[] {
+/** `;` when the header line has more semicolons than commas, else `,`. */
+export function sheetDelimiter(text: string): ";" | "," {
   const firstLine = text.replace(/^﻿/, "").split(/\r?\n/)[0] ?? "";
-  const delim = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
+  return (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
+}
+
+export function parseSheetCsv(text: string): SheetRow[] {
+  const delim = sheetDelimiter(text);
   const records = splitRecords(text, delim);
   const header = records[0] ?? [];
   const idx: Record<string, number> = {};
@@ -90,7 +93,8 @@ export function parseSheetCsv(text: string): SheetRow[] {
   if (idx["stock"] === undefined) missing.push("stock");
   if (missing.length) throw new SheetFormatError(missing);
 
-  const get = (r: string[], k: string) => (idx[k] === undefined ? "" : (r[idx[k] as number] ?? "").trim());
+  const get = (r: string[], k: string) =>
+    idx[k] === undefined ? "" : (r[idx[k] as number] ?? "").trim();
   const rows: SheetRow[] = [];
   records.forEach((r, i) => {
     if (i === 0 || r.every((c) => c.trim() === "")) return;
@@ -98,7 +102,13 @@ export function parseSheetCsv(text: string): SheetRow[] {
     if (stock === undefined) return;
     const raw: Record<string, string> = {};
     header.forEach((h, j) => (raw[h.trim()] = (r[j] ?? "").trim()));
-    const row: SheetRow = { rowNo: i + 1, sku: get(r, "sku"), product: get(r, "product"), stock, raw };
+    const row: SheetRow = {
+      rowNo: i + 1,
+      sku: get(r, "sku"),
+      product: get(r, "product"),
+      stock,
+      raw,
+    };
     const client = get(r, "client");
     if (client) row.client = client;
     const ordered = num(get(r, "ordered"));

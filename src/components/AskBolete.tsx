@@ -3,7 +3,7 @@ import { hashPrompt } from "@/engine";
 import askPrompt from "@/engine/ask-v1.md?raw";
 import { askBoleteLocal, type Answer } from "@/lib/ask";
 import { askBolete } from "@/lib/ask.functions";
-import { useSources } from "@/lib/app-state";
+import { addAskSpend, useSources } from "@/lib/app-state";
 import { useDictation } from "@/lib/speech";
 import { MicIcon } from "@/components/MicIcon";
 
@@ -21,9 +21,14 @@ export function AskBolete() {
     setAsking(true);
     setAnswer(null);
     const promptHash = await hashPrompt(askPrompt);
-    const out = await askBoleteLocal(q, chat, stock, (context) =>
-      askBolete({ data: { promptId: "ask-v1", promptHash, question: q, context } }),
-    );
+    const out = await askBoleteLocal(q, chat, stock, async (context) => {
+      const res = await askBolete({
+        data: { promptId: "ask-v1", promptHash, question: q, context },
+      });
+      // R24: count this call in "Cómo lo revisé".
+      if (res.usage) addAskSpend(res.usage);
+      return res;
+    });
     setAnswer(out);
     setAsking(false);
   };

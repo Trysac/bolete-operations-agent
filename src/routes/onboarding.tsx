@@ -13,19 +13,16 @@ import { PrinciplesFooter } from "@/components/PrinciplesFooter";
 import {
   completeOnboarding,
   markJustOnboarded,
-  setDetecting,
   setLedger,
   setSources,
   setLoadedFiles,
+  setSheetLink,
   setUsingSampleData,
   useAppState,
 } from "@/lib/app-state";
-import { runDetection } from "@/lib/detection";
-import { hashPrompt } from "@/engine";
-import mediaPrompt from "@/engine/media-v1.md?raw";
+import { runReview } from "@/lib/review";
 import { MicIcon } from "@/components/MicIcon";
-import { applyTranscripts, transcribeAll, type MediaFile } from "@/lib/media";
-import { transcribeMedia } from "@/lib/media.functions";
+import type { MediaFile } from "@/lib/media";
 import {
   checkSheetText,
   plural,
@@ -36,7 +33,6 @@ import {
 import { pastedToCsv } from "@/lib/paste-sheet";
 import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { useDictation } from "@/lib/speech";
-import { classifyPairs } from "@/lib/classify.functions";
 import { SourceLabel } from "@/components/SourceLabel";
 import { SourceMap } from "@/components/SourceMap";
 
@@ -304,6 +300,8 @@ type Slot = {
   text?: string;
   reading?: boolean;
   media?: MediaFile[];
+  /** R25: the Google Sheets link this sheet was read from. */
+  link?: string;
 };
 
 function StepSources({ onDone }: { onDone: () => void }) {
@@ -386,11 +384,17 @@ function StepSources({ onDone }: { onDone: () => void }) {
         </label>
       )}
       <PasteSheet
-        onRead={(name, check) => {
+        onRead={(name, check, link) => {
           setSample(false);
           setStock(
             check.ok
-              ? { name, error: "", summary: check.summary, text: check.text }
+              ? {
+                  name,
+                  error: "",
+                  summary: check.summary,
+                  text: check.text,
+                  ...(link ? { link } : {}),
+                }
               : { name: "", error: check.error },
           );
         }}
@@ -423,6 +427,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
               ...(chat.summary ? { chatSummary: chat.summary } : {}),
               ...(stock.summary ? { stockSummary: stock.summary } : {}),
             });
+            setSheetLink(sample ? null : (stock.link ?? null));
             setSources(
               sample || !chat.text || !stock.text ? null : { chat: chat.text, stock: stock.text },
             );
@@ -430,7 +435,7 @@ function StepSources({ onDone }: { onDone: () => void }) {
               setLedger(null);
               setUsingSampleData(true);
             } else {
-              void detectFromTexts(chat.text, stock.text, readMedia ? media : []);
+              void runReview(chat.text, stock.text, readMedia ? media : []);
             }
             onDone();
           }}
@@ -443,7 +448,11 @@ function StepSources({ onDone }: { onDone: () => void }) {
 }
 
 /** R13: a table pasted from Excel/Sheets, or a Google Sheets link read once on the server. */
-function PasteSheet({ onRead }: { onRead: (name: string, check: FileCheck) => void }) {
+function PasteSheet({
+  onRead,
+}: {
+  onRead: (name: string, check: FileCheck, link?: string) => void;
+}) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const read = async () => {
@@ -456,7 +465,11 @@ function PasteSheet({ onRead }: { onRead: (name: string, check: FileCheck) => vo
         error: "No pude leer el link. Intenta de nuevo.",
       }));
       setBusy(false);
-      onRead("Google Sheets", res.ok ? checkSheetText(res.csv) : { ok: false, error: res.error });
+      onRead(
+        "Google Sheets",
+        res.ok ? checkSheetText(res.csv) : { ok: false, error: res.error },
+        res.ok ? v : undefined,
+      );
     } else {
       onRead("Tabla pegada", checkSheetText(pastedToCsv(v)));
     }
@@ -497,34 +510,6 @@ function mediaCount(media: MediaFile[]): string {
   const f = media.length - a;
   const parts = [a ? plural(a, "audio", "audios") : "", f ? plural(f, "foto", "fotos") : ""];
   return parts.filter(Boolean).join(" y ");
-}
-
-/** Runs in the background while the source map forms; the X-ray waits on `detecting`. */
-async function detectFromTexts(chatText: string, csvText: string, media: MediaFile[]) {
-  setDetecting(true);
-  try {
-    let chat = chatText;
-    let mediaRun: { sent: number; read: number } | undefined;
-    if (media.length > 0) {
-      const promptHash = await hashPrompt(mediaPrompt);
-      const got = await transcribeAll(media, (f) =>
-        transcribeMedia({
-          data: { promptId: "media-v1", promptHash, mime: f.mime, base64: f.base64 },
-        }),
-      );
-      chat = applyTranscripts(chatText, got);
-      mediaRun = { sent: media.length, read: got.size };
-      setSources({ chat, stock: csvText });
-    }
-    const ledger = await runDetection(chat, csvText, {
-      classify: (req) => classifyPairs({ data: req }),
-    });
-    setLedger(
-      mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger,
-    );
-  } catch {
-    setLedger({ source: "sample", items: [], fallbackReason: "error" });
-  }
 }
 
 function DropZone({

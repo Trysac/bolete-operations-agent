@@ -31,3 +31,23 @@ export function compareRuns(
     resueltas: prev.filter((c) => !now.has(itemKey(c))),
   };
 }
+
+/**
+ * R22: hide what Rosa marked as "no es una contradicción" and refill the first three from the
+ * held-back items, so day one still shows up to three.
+ */
+export function applyDismissed(
+  items: Contradiction[],
+  more: Contradiction[],
+  dismissed: string[],
+  max = 3,
+) {
+  const off = new Set(dismissed);
+  const all = [...items, ...more];
+  const kept = all.filter((c) => !off.has(itemKey(c)));
+  return {
+    items: kept.slice(0, max),
+    more: kept.slice(max),
+    hidden: all.filter((c) => off.has(itemKey(c))),
+  };
+}

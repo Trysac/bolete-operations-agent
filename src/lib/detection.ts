@@ -22,7 +22,16 @@ export type RunInfo = {
   rows: number;
   pairs: number;
   /** R17: voice notes and photos read before detection, when Rosa opted in. */
-  media?: { sent: number; read: number };
+  media?: {
+    sent: number;
+    read: number;
+    /** R24: summed over the media calls; latency is the wall time of that step. */
+    tokensIn?: number;
+    tokensOut?: number;
+    latencyMs?: number;
+    /** R23: what was read, by chat line (first 200 characters). */
+    lines?: { lineNo: number; via: "audio" | "image"; textEs: string }[];
+  };
 };
 
 export type UiLedger = {

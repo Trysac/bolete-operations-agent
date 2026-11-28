@@ -6,6 +6,7 @@ import {
   listAttachments,
   mediaFromZip,
   transcribeAll,
+  mediaRunInfo,
   MEDIA_MAX_BYTES,
   MEDIA_MAX_FILES,
   type Attachment,
@@ -88,8 +89,20 @@ describe("mediaFromZip (R17)", () => {
     });
     const files = await mediaFromZip(buf, listAttachments(CHAT));
     expect(files).toEqual([
-      { lineNo: 2, name: "PTT-20261126-WA0003.opus", via: "audio", mime: "audio/ogg", base64: "AQID" },
-      { lineNo: 3, name: "IMG-20261126-WA0004.jpg", via: "image", mime: "image/jpeg", base64: "BAU=" },
+      {
+        lineNo: 2,
+        name: "PTT-20261126-WA0003.opus",
+        via: "audio",
+        mime: "audio/ogg",
+        base64: "AQID",
+      },
+      {
+        lineNo: 3,
+        name: "IMG-20261126-WA0004.jpg",
+        via: "image",
+        mime: "image/jpeg",
+        base64: "BAU=",
+      },
     ]);
   });
   it("skips files over 4 MB and keeps at most 8", async () => {
@@ -154,6 +167,35 @@ describe("seed demo zip (R17)", () => {
     expect(files.map((f) => [f.lineNo, f.via, f.mime])).toEqual([
       [22, "audio", "audio/ogg"],
       [23, "image", "image/jpeg"],
+    ]);
+  });
+});
+
+describe("media run info (R23, R24)", () => {
+  it("keeps usage per transcript and sums it with the lines read", async () => {
+    const files = [2, 3].map((lineNo) => ({
+      lineNo,
+      name: `f${lineNo}`,
+      via: (lineNo === 2 ? "audio" : "image") as "audio" | "image",
+      mime: "audio/ogg",
+      base64: "AA==",
+    }));
+    const got = await transcribeAll(files, async (f) => ({
+      textEs: f.lineNo === 2 ? "x".repeat(300) : "Pedido: 40 harina",
+      usage: { tokensIn: 100 * f.lineNo, tokensOut: 10 },
+    }));
+    expect(got.get(2)?.usage).toEqual({ tokensIn: 200, tokensOut: 10 });
+    const info = mediaRunInfo(files.length, got, 1_500);
+    expect(info).toMatchObject({
+      sent: 2,
+      read: 2,
+      tokensIn: 500,
+      tokensOut: 20,
+      latencyMs: 1_500,
+    });
+    expect(info.lines).toEqual([
+      { lineNo: 2, via: "audio", textEs: "x".repeat(200) },
+      { lineNo: 3, via: "image", textEs: "Pedido: 40 harina" },
     ]);
   });
 });
