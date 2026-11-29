@@ -1,24 +1,50 @@
-# Bolete Operations Agent
+# Bolete, the operations agent of Mycelium
 
-Build a Spanish-language web prototype called "Bolete", an operations agent inside Mycelium AI (a company "second brain"). Desktop first, no auth, no backend yet; all data is local mock data in src/data/. BRAND (strict): Colors: background #FBF9F6, card surface #F6F2EB, text #15140F, dark canvas #0B0A07, accent moss #556746, accent light #A8B59A. Signal teal #5EEAD4 is used ONLY to highlight a detected contradiction, nowhere else. Fonts: Inter Tight for headings, Inter for body, JetBrains Mono for citations (chat line numbers, sheet rows). Tone: calm, precise. Never use exclamation marks or em dashes in any copy. Generous whitespace, rounded 12px cards, thin 1px borders in #A8B59A at 40% opacity. LAYOUT: left sidebar with the wordmark (text only, "Mycelium AI") and nav items: "Inicio", "Radiografía del día uno", "Pedidos en riesgo", "Reglas de clientes", "Fuentes". Top bar shows the user "Rosa · Operaciones · Distribuidora Andina". Every screen ends with a footer strip with three fixed statements: "Cada respuesta cita su fuente", "Las acciones esperan tu aprobación", "La memoria es de la empresa". Create empty routed pages for each nav item for now (/inicio, /radiografia, /pedidos, /reglas, /fuentes), plus an onboarding flow at /onboarding that is shown first.
+Hackathon entry for 30X × Makers, challenge "Comienza con tu segundo cerebro" (Mycelium), area: Operations.
 
-This project was built with [Lovable](https://lovable.dev).
+In a small distributor, what is promised on WhatsApp and what the stock sheet says do not match, and nobody notices until the truck leaves short. Bolete reads the exported WhatsApp chat and the stock sheet in the browser and shows at most 3 contradictions. Each one cites the chat line and the sheet row. Every reply is a draft that a person approves.
 
-## Build with Lovable
+All data in this repo and in the demo is fictional: Distribuidora Andina, Rosa (operations lead), Bodega Sur and the other clients.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/17b8d062-1756-4437-badd-25290c82e4f2).
+- Demo: [demo] (added at submission)
+- Pitch: [video] (added at submission)
+- Specs, research and decisions: the `32-second-brain` repo (`SPEC.md`, `docs/scope.md`, `docs/adr/`).
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## The story the prototype follows
 
-## Development
+1. **Onboarding (`/onboarding`).** Myko, Mycelium's guide, asks Rosa 3 questions: her role, her worst recurring problem, and which chats and files run her day. She runs operations, so only Bolete opens. She uploads the chat export (.txt, or .zip with voice notes and photos) and the stock sheet (.csv, .xlsx, a pasted table or a shared Google Sheets link). Bolete says what it will never ask for, and draws the map of where her data lives. "Usar datos de ejemplo" skips the upload.
+2. **Day-one X-ray (`/radiografia`).** Before Rosa asks anything: at most 3 contradictions, each with the chat quote and line, the sheet row, the soles at risk and a confidence label. Missing data shows as missing, never as an invented figure.
+3. **Orders at risk (`/pedidos`).** A draft message per item. Impact tiers: grey (read only), blue (reversible, with one-tap undo), red (money or routes change; needs an explicit confirmation and names who else must agree). Approved drafts open in WhatsApp; nothing is sent automatically.
+4. **Client rules (`/reglas`).** Informal rules taken from the chat ("Bodega Sur solo recibe antes de las 10"), each with who said it and when. A rule older than 60 days, or one a later message contradicts, asks to be re-confirmed.
+5. **Morning home (`/inicio`).** Only exceptions: today's contradictions, oversold SKUs, overdue deliveries, rules to re-confirm, and a daily summary for WhatsApp.
+6. **Sources, clients, history (`/fuentes`, `/clientes`, `/historial`).** Where each fact came from, per-client view, and the trend of soles at risk across reviews.
+7. **Exportar a Mycelium.** The whole memory as a vault of Markdown notes in the ai-brain-starter format (Meta/Facts, Meta/Exceptions, Meta/Decisions, CRM), each note with YAML frontmatter and its source. Built in the browser; the company keeps its memory.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+"Ver demo de 1 minuto" walks these screens on the sample data.
+
+## How it works
+
+- **Parsing and pairing are deterministic** (`src/engine/`): WhatsApp export parser, sheet parser (Peruvian number formats, Spanish headers), client and product matching, candidate pairs. Raw files never leave the browser.
+- **One model call, used only to classify** (`src/lib/classify.functions.ts`, Gemini Flash): it receives only the candidate pairs and returns which ones contradict. The quotes, line numbers and rows shown to Rosa come from the parsed files, not from model text. If Bolete cannot cite it, it does not say it.
+- **Works without the model.** Oversold SKUs and overdue deliveries come from plain rules (`src/engine/oversold.ts`, `overdue.ts`). If the call fails or times out, the screen says so and falls back to the labelled sample.
+- **Prompts are versioned files** (`src/engine/contradiction-v1.md`, `contradiction-v2.md`), referenced by hash. Each run records model, tokens, latency and cost (`src/lib/pricing.ts`).
+- **Tests never call the model.** `evals/` holds recorded answers (cassettes) and a baseline. The eval is a regression gate per prompt version on 5 hand-made cases, not an accuracy claim.
+- **Installable PWA** (`public/sw.js`, `public/manifest.webmanifest`); the sample demo is cached for offline use.
+
+Stack: TanStack Start and Router, React, Tailwind, Vitest. The UI is synced to a Lovable project; all code in this repo is written and reviewed here.
+
+## Run it
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm install
+npm run dev        # http://localhost:8080
+npm test           # vitest, no network, no model calls
+npx tsc --noEmit -p .
+npm run build
 ```
+
+The live analysis needs `GEMINI_API_KEY` as a server secret (`GEMINI_MODEL` is optional, default `gemini-3.8-flash`). Without it, Bolete runs on the rules and the sample data. `npm run eval:record` re-records cassettes against the live model and spends credits; it is never run by the tests.
+
+## History note
+
+The first commit (`d57ad44`, 26 Nov) is the empty TanStack template that Lovable creates with a new project. The Bolete work starts at `c794a4a` on 28 Nov, after the kickoff on 27 Nov. Planning and research from 27 Nov are in `32-second-brain`.
