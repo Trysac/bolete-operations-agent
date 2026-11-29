@@ -8,7 +8,7 @@ All data in this repo and in the demo is fictional: Distribuidora Andina, Rosa (
 
 - Demo: https://bolete-operations-agent.lovable.app (sample data; the model is off on the public demo so the key cannot be spent by others; the live check runs locally, see "Run it")
 - Pitch (3 min, Spanish, unlisted on YouTube): https://youtu.be/JhsaVNqP3ic
-- Specs, research and decisions: the `32-second-brain` repo (`SPEC.md`, `docs/scope.md`, `docs/adr/`).
+- Specs, research and decisions are kept in a private planning repo.
 
 ## The story the prototype follows
 
@@ -47,4 +47,4 @@ The live analysis needs `GEMINI_API_KEY` as a server secret (`GEMINI_MODEL` is o
 
 ## History note
 
-The first commit (`d57ad44`, 26 Nov) is the empty TanStack template that Lovable creates with a new project. The Bolete work starts at `c794a4a` on 28 Nov, after the kickoff on 27 Nov. Planning and research from 27 Nov are in `32-second-brain`.
+The first commit (`d57ad44`, 26 Nov) is the empty TanStack template that Lovable creates with a new project. The Bolete work starts at `c794a4a` on 28 Nov, after the kickoff on 27 Nov. Planning and research from 27 Nov are kept in that private repo.
