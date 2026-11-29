@@ -7,7 +7,7 @@ In a small distributor, what is promised on WhatsApp and what the stock sheet sa
 All data in this repo and in the demo is fictional: Distribuidora Andina, Rosa (operations lead), Bodega Sur and the other clients.
 
 - Demo: https://bolete-operations-agent.lovable.app (sample data; the model is off on the public demo so the key cannot be spent by others; the live check runs locally, see "Run it")
-- Pitch: [video] (added at submission)
+- Pitch (3 min, Spanish, unlisted on YouTube): https://youtu.be/JhsaVNqP3ic
 - Specs, research and decisions: the `32-second-brain` repo (`SPEC.md`, `docs/scope.md`, `docs/adr/`).
 
 ## The story the prototype follows
