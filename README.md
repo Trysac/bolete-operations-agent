@@ -6,7 +6,7 @@ In a small distributor, what is promised on WhatsApp and what the stock sheet sa
 
 All data in this repo and in the demo is fictional: Distribuidora Andina, Rosa (operations lead), Bodega Sur and the other clients.
 
-- Demo: [demo] (added at submission)
+- Demo: https://bolete-operations-agent.lovable.app
 - Pitch: [video] (added at submission)
 - Specs, research and decisions: the `32-second-brain` repo (`SPEC.md`, `docs/scope.md`, `docs/adr/`).
 
@@ -29,7 +29,7 @@ All data in this repo and in the demo is fictional: Distribuidora Andina, Rosa (
 - **Works without the model.** Oversold SKUs and overdue deliveries come from plain rules (`src/engine/oversold.ts`, `overdue.ts`). If the call fails or times out, the screen says so and falls back to the labelled sample.
 - **Prompts are versioned files** (`src/engine/contradiction-v1.md`, `contradiction-v2.md`), referenced by hash. Each run records model, tokens, latency and cost (`src/lib/pricing.ts`).
 - **Tests never call the model.** `evals/` holds recorded answers (cassettes) and a baseline. The eval is a regression gate per prompt version on 5 hand-made cases, not an accuracy claim.
-- **Installable PWA** (`public/sw.js`, `public/manifest.webmanifest`); the sample demo is cached for offline use.
+- **Installable PWA** (`public/sw.js`, `public/manifest.webmanifest`); screens opened once online keep working offline (runtime cache, no precache).
 
 Stack: TanStack Start and Router, React, Tailwind, Vitest. The UI is synced to a Lovable project; all code in this repo is written and reviewed here.
 
