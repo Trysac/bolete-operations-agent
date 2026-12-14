@@ -32,3 +32,8 @@ dist-ssr
 *.sw?
 .build
 .claude/tmp/
+
+# Playwright
+test-results/
+playwright-report/
+.build-video/

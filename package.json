@@ -15,7 +15,9 @@
     "eval:record": "tsx scripts/eval-record.ts",
     "demo:record": "tsx scripts/demo-record.ts",
     "build:node": "cross-env NITRO_PRESET=node_server vite build",
-    "start:node": "node .output/server/index.mjs"
+    "start:node": "node .output/server/index.mjs",
+    "e2e": "playwright test",
+    "demo:gif": "node scripts/record-demo-gif.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -78,6 +80,7 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.28.0",
+    "@playwright/test": "1.66.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
     "@types/node": "^22.16.5",
