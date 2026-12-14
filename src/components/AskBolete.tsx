@@ -6,6 +6,10 @@ import { askBolete } from "@/lib/ask.functions";
 import { addAskSpend, useSources } from "@/lib/app-state";
 import { useDictation } from "@/lib/speech";
 import { MicIcon } from "@/components/MicIcon";
+import { DemoBadge } from "@/components/DemoBadge";
+import { DEMO_QUESTIONS } from "@/data/demo-questions";
+import { useAiMode } from "@/lib/ai-mode";
+import type { AiMode } from "@/lib/model/types";
 
 /** R19: Rosa asks about her files; the answer cites chat lines and sheet rows, or says it is not there. */
 export function AskBolete() {
@@ -13,10 +17,12 @@ export function AskBolete() {
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [answerMode, setAnswerMode] = useState<AiMode | null>(null);
+  const aiMode = useAiMode();
   const voice = useDictation(setQuestion);
 
-  const ask = async () => {
-    const q = question.trim();
+  const ask = async (override?: string) => {
+    const q = (override ?? question).trim();
     if (!q || asking) return;
     setAsking(true);
     setAnswer(null);
@@ -25,6 +31,7 @@ export function AskBolete() {
       const res = await askBolete({
         data: { promptId: "ask-v1", promptHash, question: q, context },
       });
+      setAnswerMode(res.mode);
       // R24: count this call in "Cómo lo revisé".
       if (res.usage) addAskSpend(res.usage);
       return res;
@@ -42,6 +49,23 @@ export function AskBolete() {
         Busco en tu chat y tu planilla y te respondo con la línea o la fila. Solo envío a Gemini lo
         que tiene que ver con tu pregunta.
       </p>
+      {(aiMode === "demo" || answerMode === "demo") && <DemoBadge className="mt-3" />}
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Preguntas sugeridas">
+        {DEMO_QUESTIONS.map((q) => (
+          <button
+            key={q}
+            type="button"
+            disabled={asking}
+            onClick={() => {
+              setQuestion(q);
+              void ask(q);
+            }}
+            className="rounded-full border border-hairline bg-surface px-3 py-1.5 text-xs hover:border-primary disabled:opacity-50"
+          >
+            {q}
+          </button>
+        ))}
+      </div>
       <form
         className="mt-4 flex gap-2"
         onSubmit={(e) => {

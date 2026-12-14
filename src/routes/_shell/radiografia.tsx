@@ -26,6 +26,7 @@ import { formatUsd, reviewSpend } from "@/lib/pricing";
 import { runReview } from "@/lib/review";
 import { fetchSheetCsv } from "@/lib/sheets.functions";
 import { AskBolete } from "@/components/AskBolete";
+import { TryAgentDemo } from "@/components/TryAgentDemo";
 import { ClientAliases } from "@/components/ClientAliases";
 import { KpiStrip } from "@/components/KpiStrip";
 import { kindLabel, spanishDates } from "@/lib/design";
@@ -97,6 +98,7 @@ function Radiografia() {
           {fallbackText(result?.fallbackReason)} Te muestro datos de ejemplo.
         </p>
       )}
+      <TryAgentDemo />
       <KpiStrip />
       <ol className="mt-10 flex flex-col gap-6">
         {ledger.map((item, i) => (

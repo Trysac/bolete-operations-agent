@@ -19,6 +19,8 @@ export type RunInfo = {
   tokensOut: number;
   promptId: string;
   promptHash: string;
+  /** "demo" when the answer was replayed from a recording, with no model call. */
+  mode?: "live" | "demo";
   messages: number;
   rows: number;
   pairs: number;

@@ -10,6 +10,9 @@ export const ASK_MAX_ROWS = 20;
 export const NOT_FOUND = "No lo encuentro en tus archivos.";
 export const ASK_FAILED = "No pude consultar ahora. Intenta de nuevo en un momento.";
 
+export const NO_RECORDING =
+  "Esta pregunta no tiene respuesta grabada en el modo demo, así que respondieron las reglas, sin IA: te muestro dónde aparecen tus palabras. Prueba una pregunta sugerida.";
+
 export type Citation = { lineNo: number } | { rowNo: number };
 export type Answer = { answerEs: string; citations: Citation[] };
 export type AskContext = { messages: ChatMessage[]; rows: SheetRow[] };
@@ -106,7 +109,17 @@ export async function askBoleteLocal(
     return { answerEs: NOT_FOUND, citations: [] };
   try {
     return keepSentCitations(await port(contextText(ctx), question), ctx);
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message === "no_recording") {
+      // The rules answer: where the question's words appear, no model involved.
+      return {
+        answerEs: NO_RECORDING,
+        citations: [
+          ...ctx.messages.slice(0, 3).map((m) => ({ lineNo: m.lineNo })),
+          ...ctx.rows.slice(0, 2).map((r) => ({ rowNo: r.rowNo })),
+        ],
+      };
+    }
     return { answerEs: ASK_FAILED, citations: [] };
   }
 }

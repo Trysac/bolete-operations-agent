@@ -1,0 +1,13 @@
+{
+  "recordedBy": "hand-authored demo recording (no live model call)",
+  "promptId": "ask-v1",
+  "key": "836ea44ed1301ac4032c627e4f7a7cc31d93684da92ba095da9e9d4bd247ec5d",
+  "note": "Pregunta sugerida: ¿Cuántas cajas de detergente quedaron con Tienda Rivera?",
+  "text": "{\"answerEs\":\"Con Tienda Rivera quedaron en 20 cajas de detergente en polvo, no las 30 que dice el pedido de la planilla.\",\"citations\":[{\"lineNo\":15},{\"rowNo\":4}]}",
+  "usage": {
+    "model": "demo-recording",
+    "tokensIn": 0,
+    "tokensOut": 0,
+    "latencyMs": 0
+  }
+}

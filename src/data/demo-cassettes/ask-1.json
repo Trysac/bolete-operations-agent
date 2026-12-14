@@ -1,0 +1,13 @@
+{
+  "recordedBy": "hand-authored demo recording (no live model call)",
+  "promptId": "ask-v1",
+  "key": "c5ddf5cb4d4996adb304381b254f4690d8f3e6a95fb5ee198c28ea03c8d9bda1",
+  "note": "Pregunta sugerida: ¿Cuánto aceite pidió Bodega Sur?",
+  "text": "{\"answerEs\":\"Bodega Sur pidió 40 cajas de aceite vegetal 900ml: el chat las confirma para el viernes y la planilla tiene el pedido de 40, con 12 en stock.\",\"citations\":[{\"lineNo\":11},{\"rowNo\":2}]}",
+  "usage": {
+    "model": "demo-recording",
+    "tokensIn": 0,
+    "tokensOut": 0,
+    "latencyMs": 0
+  }
+}

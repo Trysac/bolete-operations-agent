@@ -39,14 +39,35 @@ export async function runReview(
       ...(chats.extraChats?.length ? { extraChats: chats.extraChats } : {}),
     };
     setSources({ chat, stock: csvText, ...more });
+    let mode: "live" | "demo" | undefined;
+    let noRecording = false;
     const ledger = await runDetection(
       chat,
       csvText,
-      { classify: (req) => classifyPairs({ data: req }) },
+      {
+        classify: async (req) => {
+          try {
+            const res = await classifyPairs({ data: req });
+            mode = res.mode;
+            return res;
+          } catch (e) {
+            // Demo mode has no recording for these files: the detector falls back to the rules.
+            if (e instanceof Error && e.message === "no_recording") noRecording = true;
+            throw e;
+          }
+        },
+      },
       { aliases: getAppState().aliases, ...more },
     );
+    const withMode = mode && ledger.run ? { ...ledger, run: { ...ledger.run, mode } } : ledger;
+    const finished =
+      noRecording && withMode.source === "sample"
+        ? { ...withMode, fallbackReason: "no_recording" }
+        : withMode;
     setLedger(
-      mediaRun && ledger.run ? { ...ledger, run: { ...ledger.run, media: mediaRun } } : ledger,
+      mediaRun && finished.run
+        ? { ...finished, run: { ...finished.run, media: mediaRun } }
+        : finished,
     );
   } catch {
     setLedger({ source: "sample", items: [], fallbackReason: "error" });

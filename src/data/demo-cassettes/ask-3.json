@@ -1,0 +1,13 @@
+{
+  "recordedBy": "hand-authored demo recording (no live model call)",
+  "promptId": "ask-v1",
+  "key": "7ee314aad24b023e34c7b5a3b732db4930c359859efbd2e697d6fd9bb71d9a12",
+  "note": "Pregunta sugerida: ¿Cuándo llega el aceite vegetal?",
+  "text": "{\"answerEs\":\"Julio, de Aceites del Valle, avisó que el aceite vegetal 900ml llega el jueves en la tarde, no antes.\",\"citations\":[{\"lineNo\":7}]}",
+  "usage": {
+    "model": "demo-recording",
+    "tokensIn": 0,
+    "tokensOut": 0,
+    "latencyMs": 0
+  }
+}

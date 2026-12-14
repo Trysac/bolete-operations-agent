@@ -6,6 +6,8 @@ import { plural } from "@/lib/read-files";
 export function fallbackText(reason: string | undefined): string {
   if (!reason) return "No pude revisar tus archivos esta vez.";
   if (reason === "unreadable_files") return "No pude leer el chat o la planilla.";
+  if (reason === "no_recording")
+    return "En modo demo no hay respuesta grabada para estos archivos, así que respondieron las reglas, sin IA.";
   if (reason === "timeout") return "La revisión tardó más de 30 segundos y la corté.";
   if (reason === "invalid_json" || reason === "schema")
     return "La respuesta del modelo no venía en el formato esperado y la descarté.";
