@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: bolete-operations-agent
+title: Bolete
+tagline: Finds what was promised on WhatsApp and what the stock sheet says do not match
+type: app
+domains: [operations, smb, ai]
+status: stable
+period: { start: 2026-11-26, end: 2026-12-14 }
+role: Principal engineer (solo)
+stack: [TypeScript, React, TanStack Start, Node, Cloudflare Workers, Gemini, Vitest]
+links:
+  repo: https://github.com/Trysac/bolete-operations-agent
+  demo: https://bolete-operations-agent.lovable.app
+  video: https://youtu.be/JhsaVNqP3ic
+  caseStudy: docs/case-study.md
+problem: >-
+  In a small distributor, what is promised on WhatsApp and what the stock sheet says drift apart
+  and nobody notices until the truck leaves short.
+outcomes:
+  - Each contradiction cites the chat line and the sheet row it comes from.
+  - The model is used only to classify candidate pairs; quotes come from the parsed files.
+evidence: [docs/development-report.md, docs/case-study.md, devlog/ci.jsonl]
+highlights:
+  - Deterministic parsing and pairing; one model call, replayable from recorded cassettes.
+  - Demo mode runs the real pipeline with no model call and labels answers as recorded.
+visibility: public
+draft: false
+commercial:
+  audience: Small LATAM distributors
+  model: null
+mesh:
+  provides: [operations-review]
+  consumes: []
+  keys: [GEMINI_API_KEY]
+  resources: []
+  tech: [typescript, react, tanstack-start, gemini]
+  related: []

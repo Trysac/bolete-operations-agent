@@ -1,0 +1,10 @@
+{
+  // Merged by nitro's cloudflare_module preset at build time (it fills in `main` and `assets`).
+  // Deploy steps: docs/deploy.md. Secrets are never stored here.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bolete-operations-agent",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "bolete.josemiguelgomez.dev", "custom_domain": true }],
+  "vars": { "BOLETE_AI_MODE": "demo" }
+}
