@@ -1,4 +1,4 @@
-## Estado: EN CURSO (2026-12-14)
+## Estado: CERRADO EN CÓDIGO (2026-12-14)
 ## Falta (Miguel)
 - [ ] Desplegar en bolete.josemiguelgomez.dev — `npm ci && npm run build && npx wrangler@4 login && npx wrangler@4 deploy` (pasos completos en docs/deploy.md) — requiere su cuenta de Cloudflare y el DNS de josemiguelgomez.dev
 - [ ] Clave de Gemini como secreto del Worker, solo si quiere modo en vivo — `npx wrangler@4 secret put GEMINI_API_KEY` y luego poner `BOLETE_AI_MODE=live` en wrangler.jsonc y volver a desplegar — la clave es suya y no se guarda en el repo

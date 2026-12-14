@@ -1,1 +1,4 @@
-{"schema":"devlog.v1","type":"phase","phase":"P3-scaffolding","block":"keystone","start":"2026-12-14","end":null,"sessions":1,"errors":0,"exit_criteria":"pending","evidence":["devlog/ci.jsonl"]}
+{"schema":"devlog.v1","type":"phase","phase":"P3-model-port","block":"ai","start":"2026-12-14","end":"2026-12-14","sessions":1,"errors":0,"exit_criteria":"met","evidence":["src/test/model.test.ts"]}
+{"schema":"devlog.v1","type":"phase","phase":"P3-demo-flow","block":"ai","start":"2026-12-14","end":"2026-12-14","sessions":1,"errors":0,"exit_criteria":"met","evidence":["e2e/demo.spec.ts","docs/img/demo.gif"]}
+{"schema":"devlog.v1","type":"phase","phase":"P3-node-e2e","block":"runtime","start":"2026-12-14","end":"2026-12-14","sessions":1,"errors":0,"exit_criteria":"met","evidence":["playwright.config.ts","devlog/ci.jsonl"]}
+{"schema":"devlog.v1","type":"phase","phase":"P3-scaffolding","block":"keystone","start":"2026-12-14","end":"2026-12-14","sessions":1,"errors":1,"exit_criteria":"met","evidence":["devlog/ci.jsonl","devlog/errors.jsonl"]}
