@@ -7,6 +7,12 @@ describe("countPending", () => {
     expect(countPending(ids, {}, "pedido:")).toBe(3);
   });
   it("excludes approved and discarded items, counts undone ones", () => {
-    expect(countPending(ids, { "pedido:a": "aprobado", "pedido:b": "descartado", "pedido:c": "pendiente" }, "pedido:")).toBe(1);
+    expect(
+      countPending(
+        ids,
+        { "pedido:a": "aprobado", "pedido:b": "descartado", "pedido:c": "pendiente" },
+        "pedido:",
+      ),
+    ).toBe(1);
   });
 });

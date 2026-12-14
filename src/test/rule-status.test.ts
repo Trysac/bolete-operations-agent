@@ -7,7 +7,9 @@ describe("needsReconfirmation", () => {
     expect(needsReconfirmation({ saidOn: "2026-09-14" })).toBe(true);
   });
   it("flags a recent rule contradicted by a newer chat", () => {
-    expect(needsReconfirmation({ saidOn: "2026-10-15", contradictedBy: { quote: "x" } })).toBe(true);
+    expect(needsReconfirmation({ saidOn: "2026-10-15", contradictedBy: { quote: "x" } })).toBe(
+      true,
+    );
   });
   it("does not flag a recent uncontradicted rule", () => {
     expect(needsReconfirmation({ saidOn: "2026-11-02" })).toBe(false);

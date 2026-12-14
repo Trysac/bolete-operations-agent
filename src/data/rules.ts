@@ -37,7 +37,11 @@ export const rules: ClientRule[] = [
     channel: "WhatsApp pedidos",
     timestamp: "15/10 16:40",
     saidOn: "2026-10-15",
-    contradictedBy: { quote: "Esta vez Bodega Sur aceptó la otra marca", author: "Celia", timestamp: "24/11 11:05" },
+    contradictedBy: {
+      quote: "Esta vez Bodega Sur aceptó la otra marca",
+      author: "Celia",
+      timestamp: "24/11 11:05",
+    },
     reconfirmDraft:
       "Hola, queremos confirmar una preferencia: ¿podemos enviarte otra marca de aceite cuando falte la habitual, o prefieres que esperemos?",
   },

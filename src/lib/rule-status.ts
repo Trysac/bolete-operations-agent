@@ -7,7 +7,10 @@ export function ageInDays(isoDate: string, today: string = REFERENCE_DATE): numb
   return Math.floor(ms / 86_400_000);
 }
 
-export function needsReconfirmation(rule: { saidOn: string; contradictedBy?: unknown }, today: string = REFERENCE_DATE) {
+export function needsReconfirmation(
+  rule: { saidOn: string; contradictedBy?: unknown },
+  today: string = REFERENCE_DATE,
+) {
   return Boolean(rule.contradictedBy) || ageInDays(rule.saidOn, today) > STALE_AFTER_DAYS;
 }
 

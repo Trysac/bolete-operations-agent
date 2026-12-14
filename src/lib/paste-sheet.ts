@@ -6,7 +6,12 @@ export function pastedToCsv(text: string): string {
   const cell = (c: string) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
   return t
     .split("\n")
-    .map((line) => line.split("\t").map((c) => cell(c.trim())).join(","))
+    .map((line) =>
+      line
+        .split("\t")
+        .map((c) => cell(c.trim()))
+        .join(","),
+    )
     .join("\n");
 }
 

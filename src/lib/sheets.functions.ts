@@ -24,7 +24,9 @@ export const fetchSheetCsv = createServerFn({ method: "POST" })
       if (!type.includes("text/csv")) return { ok: false, error: NOT_SHARED };
       const csv = await res.text();
       if (csv.length > MAX_BYTES) return { ok: false, error: "La planilla pesa más de 5 MB." };
-      console.log(JSON.stringify({ fn: "fetchSheetCsv", bytes: csv.length, latencyMs: Date.now() - t0 }));
+      console.log(
+        JSON.stringify({ fn: "fetchSheetCsv", bytes: csv.length, latencyMs: Date.now() - t0 }),
+      );
       return { ok: true, csv };
     } catch {
       return { ok: false, error: "Google Sheets no respondió a tiempo. Intenta de nuevo." };

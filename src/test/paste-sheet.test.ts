@@ -17,9 +17,9 @@ describe("pasted stock table (R13)", () => {
 
 describe("Google Sheets link (R13)", () => {
   it("builds the CSV export URL with the sheet id and tab", () => {
-    expect(
-      sheetsExportUrl("https://docs.google.com/spreadsheets/d/1AbC_d-9/edit#gid=42"),
-    ).toBe("https://docs.google.com/spreadsheets/d/1AbC_d-9/export?format=csv&gid=42");
+    expect(sheetsExportUrl("https://docs.google.com/spreadsheets/d/1AbC_d-9/edit#gid=42")).toBe(
+      "https://docs.google.com/spreadsheets/d/1AbC_d-9/export?format=csv&gid=42",
+    );
     expect(sheetsExportUrl("https://docs.google.com/spreadsheets/d/XYZ/edit?usp=sharing")).toBe(
       "https://docs.google.com/spreadsheets/d/XYZ/export?format=csv&gid=0",
     );
