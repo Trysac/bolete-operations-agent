@@ -1,0 +1,1 @@
+{"ts":"2026-12-14T00:50:00-05:00","phase":"P3","error":"make ci failed at gitleaks: 4 generic-api-key hits","cause":"demo cassettes store a sha256 request hash in a field named key","fix":"fingerprints in .gitleaksignore; documented in docs/security-notes.md","rounds":1}

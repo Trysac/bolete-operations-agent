@@ -1,0 +1,5 @@
+# sha256 request hashes (cache keys) of hand-authored demo recordings, not credentials
+44748ad167af6317b94c83fd169ef87948c8cb00:src/data/demo-cassettes/ask-2.json:generic-api-key:4
+44748ad167af6317b94c83fd169ef87948c8cb00:src/data/demo-cassettes/ask-1.json:generic-api-key:4
+44748ad167af6317b94c83fd169ef87948c8cb00:src/data/demo-cassettes/classify-andina-sample.json:generic-api-key:4
+44748ad167af6317b94c83fd169ef87948c8cb00:src/data/demo-cassettes/ask-3.json:generic-api-key:4
