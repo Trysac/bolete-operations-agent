@@ -10,6 +10,36 @@ All data in this repo and in the demo is fictional: Distribuidora Andina, Rosa (
 - Pitch (3 min, Spanish, unlisted on YouTube): https://youtu.be/JhsaVNqP3ic
 - Specs, research and decisions are kept in a private planning repo.
 
+## Cómo verificar
+
+![Bolete demo: sample files, 3 cited contradictions, a cited answer](docs/img/demo.gif)
+
+The GIF is recorded from the end-to-end flow (`npm run demo:gif`). To check it yourself:
+
+```sh
+npm ci
+npm test          # vitest, no network, no model calls
+npm run e2e       # Playwright against the Node build in demo mode (needs `npx playwright install chromium` once)
+make ci           # lint, types, tests, build, secrets scan, audit, e2e
+```
+
+Demo mode needs no keys: answers are replayed from recordings, never from a live model call.
+
+## Demo mode vs live mode
+
+- `BOLETE_AI_MODE=demo`: the model port replays recorded responses (`src/data/demo-cassettes/`). A request with no recording returns `no_recording` and the UI falls back to the rules and says so. This is the default when `GEMINI_API_KEY` is not set.
+- `BOLETE_AI_MODE=live`: calls Gemini and needs `GEMINI_API_KEY` as a server secret. Without the key it fails with `missing_key`; it does not silently switch to demo.
+- Never commit keys. The key is read only from the server environment.
+
+## Node runtime
+
+Besides the default Cloudflare build, the app builds as a plain Node server:
+
+```sh
+npm run build:node
+PORT=3000 npm run start:node   # node .output/server/index.mjs
+```
+
 ## The story the prototype follows
 
 1. **Onboarding (`/onboarding`).** Myko, Mycelium's guide, asks Rosa 3 questions: her role, her worst recurring problem, and which chats and files run her day. She runs operations, so only Bolete opens. She uploads the chat export (.txt, or .zip with voice notes and photos) and the stock sheet (.csv, .xlsx, a pasted table or a shared Google Sheets link). Bolete says what it will never ask for, and draws the map of where her data lives. "Usar datos de ejemplo" skips the upload.
