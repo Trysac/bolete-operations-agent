@@ -2,8 +2,8 @@
 
 ## Reporting
 
-Open a private security advisory on this repository (Security tab, "Report a vulnerability"). Do
-not post vulnerabilities in public issues. Expect a first answer within a few days.
+Open an issue that says only that you found a vulnerability and which file it affects, without details or
+steps to exploit it. You will get a private channel to send the rest.
 
 ## What the project does about it
 

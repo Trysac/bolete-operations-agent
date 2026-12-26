@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 - 2026-12-26
+
+### Fixed
+
+- `portfolio.yaml` follows the schema of the portfolio hub; it had 18 errors, `status: stable` among them.
+- The README links to the public planning repository instead of calling it private.
+- `SECURITY.md` no longer points to private reports, which are not enabled here.
+
 ## 1.0.0 - 2026-12-14
 
 ### Added
